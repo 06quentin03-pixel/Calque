@@ -45,7 +45,7 @@ test('plan d’exemple : toutes les fonctions y sont (phases 1 à 7, DXF, quanti
     };
   });
   assert.equal(r.name, 'Exemple : maison et atelier');
-  assert.equal(r.v, 20);
+  assert.equal(r.v, 21);
   // dessin (phase 1-2) : 2 niveaux, pièces nommées, portes, fenêtres, ouvertures
   assert.equal(r.levels, 2);
   for (const n of ['Séjour', 'Atelier', 'Local technique', 'Bureau d’atelier', 'Open space', 'Salle de réunion']) assert.ok(r.rooms.includes(n), n);
@@ -125,7 +125,7 @@ test('plan d’exemple : module « Plans électriques » (calques, vue enregistr
       demandes: await (async () => { const CH = await import('./js/cheminement.js'); const g = P.ducts.find((d) => d.pose === 'cloison'), sr = P.elec.find((e) => e.type === 'sortie_rad');
         return { cloison: !!g && g.z === 20, mur: P.elec.some((e) => e.type === 'derivation_mur'), sortie: !!sr && sr.p > 0 && !!sr.cid, raccordee: !!sr && CH.cheminCircuit(P, sr.cid).points.find((x) => x.id === sr.id).dist != null }; })() };
   });
-  assert.equal(r.v, 20);
+  assert.equal(r.v, 21);
   assert.deepEqual(Object.keys(r.calques).sort(), ['cotations', 'faibles', 'mobilier']);
   assert.equal(r.vues.length, 1); assert.ok(r.vues[0].circs >= 1); assert.equal(r.vueOk, true);
   assert.ok(r.col >= 1); assert.deepEqual(r.courbes.sort(), ['C', 'D']); assert.deepEqual(r.conds.sort(), ['h07vu', 'r2v']);
@@ -264,7 +264,7 @@ test('plan d’exemple : toit et panneaux solaires, terrasses, piscine, abri en 
       knx: { lignes: K.lignesKNX(P).lignes.length, isoles: K.lignesKNX(P).isoles.length, groupes: (P.knx.groupes || []).length, nc: K.controlesKNX(P).filter((c) => c.st === 'non_conforme').length,
         alim: P.elec.filter((e) => e.type === 'knx_alim' && e.cid).length } };
   });
-  assert.equal(r.v, 20);
+  assert.equal(r.v, 21);
   assert.equal(r.toit.forme, '2pans'); assert.ok(r.toit.pv >= 10, 'panneaux sur le pan sud : ' + r.toit.pv); assert.equal(r.toit.kwc, 'saisie'); assert.equal(r.toit.sud, 'sud');
   assert.deepEqual(r.terrasses, ['Terrasse', 'Plage de la piscine']);
   assert.ok(r.piscine); assert.deepEqual(r.volumes, ['proj_piscine'], 'seul le projecteur 12 V est dans les volumes');

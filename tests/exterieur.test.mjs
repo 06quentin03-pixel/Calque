@@ -142,8 +142,8 @@ test('migration v19 → v20 : nettoyage, rien de perdu, copie de sécurité', as
     walls: [{ id: 'w1', lv: 'L0', a: 'n1', b: 'n2', th: 20, kind: 'mur' }], openings: [], items: [], elec: [{ id: 'e1', lv: 'L0', type: 'pc', x: 100, y: 10, rot: 0, h: 30 }], rooms: [], dims: [], texts: [], circuits: [], rcds: [], links: [], ducts: [] });
   await boot(page);
   const r = await page.evaluate(async () => { const N = await import('./js/noyau.js'); return { v: N.P.v, n: N.P.elec.length, s: N.P.surfaces }; });
-  assert.equal(r.v, 20); assert.equal(r.n, 1); assert.deepEqual(r.s, []);
-  assert.ok((await idb(page, 'versions')).some((w) => /\(v19 → v20\)/.test(w.why)), 'copie de sécurité');
+  assert.equal(r.v, 21); assert.equal(r.n, 1); assert.deepEqual(r.s, []);
+  assert.ok((await idb(page, 'versions')).some((w) => /\(v19 → v21\)/.test(w.why)), 'copie de sécurité');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -224,7 +224,7 @@ test('écran : outil Toit / sol, toit sur le niveau, panneaux, terrasse, mur inc
     await page.evaluate(async () => { (await import('./js/tableau.js')).setView('plan'); }); await wait(page, 300);
     const st = await page.evaluate(async () => { const N = await import('./js/noyau.js'); const S = await import('./js/stockage.js'); await S.saveNow(); return N.P.id; });
     const saved = await storedPlan(page, st);
-    assert.equal(saved.v, 20); assert.equal(saved.surfaces.length, 2);
+    assert.equal(saved.v, 21); assert.equal(saved.surfaces.length, 2);
     /* aucun panneau ne défile de côté */
     const ov = await page.evaluate(() => { const i = document.getElementById('insp'); return i.scrollWidth - i.clientWidth; });
     assert.ok(ov <= 1, 'défilement horizontal ' + ov);

@@ -67,6 +67,11 @@ test('écran : fiche depuis la bibliothèque et depuis le symbole posé (simple,
   await boot(page);
   const v = await page.evaluate(async () => { const N = await import('./js/noyau.js'); return { v: N.P.v, n: N.P.schemas.folios[0].syms.length }; });
   assert.deepEqual(v, { v: 21, n: 1 });
+  /* MIGRATIONS[20] : seules les caractéristiques sont nettoyées ; un symbole de type inconnu n'est jamais retiré */
+  const m = await page.evaluate(async () => { const St = await import('./js/stockage.js');
+    const p = { schemas: { folios: [{ id: 'f', syms: [{ id: 'a', t: 'type_inconnu', x: 0, y: 0, car: { in: { v: 'x' }, '?': { v: 1 } } }, { id: 'b', t: 'disj2', x: 0, y: 0, car: { vide: { v: '' } } }] }] } };
+    return St.MIGRATIONS[20](p).schemas.folios[0].syms; });
+  assert.deepEqual(m, [{ id: 'a', t: 'type_inconnu', x: 0, y: 0, car: { in: { v: 'x', st: 'saisie' } } }, { id: 'b', t: 'disj2', x: 0, y: 0 }]);
   await page.click('.vtab[data-view=schema]'); await wait(page, 300);
   /* bibliothèque : bouton ⓘ → fiche simple, puis détaillée, puis « Poser ce symbole » */
   await page.click('[data-stool="sym"]'); await wait(page, 200);

@@ -23,6 +23,7 @@ import { nettoyerChiffrage } from './quantitatif.js';
 import { nettoyerCalques, nettoyerVues } from './calques.js';
 import { nettoyerCircuitV12, nettoyerConds } from './cablage.js';
 import { nettoyerSchemas } from './schema.js';
+import { nettoyerCar } from './bibelec.js';
 import { nettoyerCouches, nettoyerV16 } from './compositions.js';
 import { nettoyerV17 } from './thermique.js';
 
@@ -212,7 +213,12 @@ const MIGRATIONS = {
   /* v20 → v21 (8 décembre 2026) : caractéristiques saisies sur les symboles des schémas (`car` : { clé: { v, st, src } },
      js/bibelec.js, fiches des composants). Les plans v20 n'en ont pas : rien n'est deviné ; valeurs invalides retirées. */
   20(p) {
-    if (p.schemas) p.schemas = nettoyerSchemas(p.schemas);
+    /* seules les caractéristiques sont nettoyées : les symboles, fils et textes restent tels quels (rien n'est retiré) */
+    const fs = p.schemas && Array.isArray(p.schemas.folios) ? p.schemas.folios : [];
+    for (const f of fs) for (const s of f && Array.isArray(f.syms) ? f.syms : []) {
+      if (!s || typeof s !== 'object' || !('car' in s)) continue;
+      const c = nettoyerCar(s.car); if (c) s.car = c; else delete s.car;
+    }
     return p;
   },
 };
