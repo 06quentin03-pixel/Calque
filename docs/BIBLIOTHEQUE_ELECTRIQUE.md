@@ -1,6 +1,6 @@
 # Bibliothèque électrique professionnelle — Phase 1 : audit et proposition d'intégration
 
-Date : 8 décembre 2026. Branche : `claude/calque-electrical-library-ngjkbr`.
+Date : 8 décembre 2026. Branche : `claude/calque-electrical-library-ngjkbr` (fusionnée dans `main`).
 Phase 1 validée par l'utilisateur le 8 décembre 2026 (voir § 10 : décisions et premier lot réalisé).
 
 ---

@@ -1,6 +1,7 @@
 # Module « Plans électriques » — audit et architecture d'intégration
 
-Mise à jour : 13 novembre 2026 (branche `claude/calque-electrical-plans-module-tbt1ea`).
+Mise à jour : 13 novembre 2026 (branche `claude/calque-electrical-plans-module-tbt1ea`, fusionnée dans `main`, demandes n°11 et 12).
+Compléments depuis (relevés le 8 décembre 2026) : raccordement en boîtes de dérivation (`boites.js`) et câbles à tirer (16 novembre 2026), descente des gaines dans les murs, câbles RJ45 (`vdi.js`), bus KNX (`knx.js`), calque « Gaines de VMC » (8 décembre 2026, 13 calques). Les schémas électriques ont leur propre document : `docs/BIBLIOTHEQUE_ELECTRIQUE.md`.
 
 Ce document répond à la demande « module professionnel de plans de câblage électrique » : ce qui existait déjà
 dans Calque, ce qui manquait, les risques, et la façon dont le module a été intégré **sans rien reconstruire**.

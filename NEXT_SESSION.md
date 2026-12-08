@@ -2,6 +2,8 @@
 
 Mise à jour : 8 décembre 2026 nuit (contrôles des raccordements ; avant : fiches des composants, format v21 ; avant : bibliothèque unique, mode Tester ; audit et symboles QElectroTech, branche `claude/calque-electrical-library-ngjkbr`) ; avant : 24 novembre 2026 (sélection au double toucher, plan allégé, branche `claude/epic-darwin-7h2k3r`).
 
+Note du 8 décembre 2026 (soir) : toute la documentation a été relue et mise à jour (README, `docs/ARCHITECTURE.md`, statuts des fusions, branche `claude/gifted-mayer-ahl68h`). Tout le travail précédent est **déjà dans `main`** : les essais ci-dessous se font directement sur l'application publiée, sans fusion préalable.
+
 Copiez le bloc ci-dessous au début d'une nouvelle session Claude Code.
 
 ---
@@ -12,7 +14,7 @@ Travaille sur la branche de développement indiquée par la session (git fetch, 
 toi-même : c'est moi qui fusionne.
 
 Avant toute modification :
-1. Lis CLAUDE.md, PROJECT_STATE.md, TECHNICAL_DECISIONS.md, NEXT_SESSION.md, ROADMAP.md, PROGRESS.md, CHANGELOG.md,
+1. Lis CLAUDE.md, README.md, PROJECT_STATE.md, TECHNICAL_DECISIONS.md, NEXT_SESSION.md, ROADMAP.md, PROGRESS.md, CHANGELOG.md,
    docs/ARCHITECTURE.md, docs/BIBLIOTHEQUE_ELECTRIQUE.md et THIRD_PARTY_LICENSES.md, et respecte toutes les règles de CLAUDE.md.
 2. Demande-moi le résultat de mes essais sur l'iPad (liste ci-dessous) et corrige d'abord ce qui ne va pas.
 3. Continue le plan de docs/BIBLIOTHEQUE_ELECTRIQUE.md (§ 10) : calculs pour moteurs et armoires, une étape à la fois, testée, avec le plan
@@ -53,8 +55,7 @@ Le format des plans passe en **v21** : un plan ouvert est mis à jour automatiqu
 6. Un symbole sans fiche (par exemple une diode) n'a pas de bouton ⓘ.
 
 ## Essais du 8 décembre 2026 : bibliothèque unique et mode « Tester »
-Pour l'essayer : fusionner la branche dans `main` (github.com › Pull requests › New pull request › base `main`, compare
-`claude/calque-electrical-library-ngjkbr` › Create pull request › Merge pull request). Le format des plans ne change pas (v20).
+Déjà fusionné dans `main` : rien à faire avant l'essai.
 1. Menu › Ouvrir le plan d'exemple › onglet Schémas : folio « Relais auxiliaire (symboles QElectroTech) ».
 2. « Tester » : garder le doigt sur le bouton → relais enclenché, lampe allumée, fils rouges et bleus ; lâcher → tout s'éteint.
    Toucher le disjoncteur : croix rouge, plus rien ne marche ; le retoucher pour le réarmer.

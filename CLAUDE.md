@@ -2,6 +2,7 @@
 
 À lire au début de **chaque** session, avant toute modification, avec `PROJECT_STATE.md` (état du projet), `TECHNICAL_DECISIONS.md` (choix techniques), `NEXT_SESSION.md` (consignes de la session), `ROADMAP.md` et `PROGRESS.md`.
 Une session par phase : à la fin de chaque phase, mettre à jour ces trois fichiers et réécrire `NEXT_SESSION.md` pour la phase suivante.
+`README.md` est la page d'accueil du dépôt sur GitHub (présentation pour l'utilisateur, liste des documents) : la compléter quand une fonction visible ou un document est ajouté.
 
 ## Le projet
 
@@ -12,7 +13,7 @@ L'appareil principal de l'utilisateur est un **iPad Air M4 11 pouces avec Apple 
 ## Règles impératives de l'utilisateur
 
 1. **Ne jamais modifier la branche `main`.** C'est la version que l'utilisateur utilise tous les jours, publiée par GitHub Pages.
-   - Tout le travail se fait sur la branche de développement indiquée au début de la session (phases 1 à 7 : `claude/layer-modification-prompt-feasibility-nw7oa4` ; mission de novembre 2026 : `claude/ecstatic-sagan-juah82` ; module « Plans électriques » : `claude/calque-electrical-plans-module-tbt1ea` ; bibliothèque électrique : `claude/calque-electrical-library-ngjkbr` ; compositions des murs : `claude/loving-thompson-b92t8x` ; composition par tronçon : `claude/wall-composition-per-room-877z62` ; fiabilisation : `claude/lucid-sagan-6h707m` ; électroménager intégré : `claude/sharp-thompson-n0tvun` ; boîtes de dérivation et câbles à tirer : `claude/dazzling-babbage-7wt87f` ; toits, KNX, chauffe-eau : `claude/jolly-heisenberg-lrjp4n` ; confort sur ordinateur : `claude/awesome-dirac-wyg7fq` ; sélection au double toucher et plan allégé : `claude/epic-darwin-7h2k3r`), partie de `main`.
+   - Tout le travail se fait sur la branche de développement indiquée au début de la session (phases 1 à 7 : `claude/layer-modification-prompt-feasibility-nw7oa4` ; mission de novembre 2026 : `claude/ecstatic-sagan-juah82` ; module « Plans électriques » : `claude/calque-electrical-plans-module-tbt1ea` ; bibliothèque électrique : `claude/calque-electrical-library-ngjkbr` ; compositions des murs : `claude/loving-thompson-b92t8x` ; composition par tronçon : `claude/wall-composition-per-room-877z62` ; fiabilisation : `claude/lucid-sagan-6h707m` ; électroménager intégré : `claude/sharp-thompson-n0tvun` ; boîtes de dérivation et câbles à tirer : `claude/dazzling-babbage-7wt87f` ; toits, KNX, chauffe-eau : `claude/jolly-heisenberg-lrjp4n` ; confort sur ordinateur : `claude/awesome-dirac-wyg7fq` ; sélection au double toucher et plan allégé : `claude/epic-darwin-7h2k3r` ; bibliothèque électrique (suite) : `claude/calque-electrical-library-ngjkbr` ; documentation : `claude/gifted-mayer-ahl68h`), partie de `main`.
    - L'utilisateur fusionne lui-même dans `main` quand il le décide. On lui explique comment.
 2. Pas de force push, pas de réécriture d'historique, pas de création de dépôt.
 3. Partir du code existant. Ne pas reconstruire de zéro, ne pas supprimer de fonctionnalité, ne pas remplacer un moteur qui fonctionne par une version simplifiée.

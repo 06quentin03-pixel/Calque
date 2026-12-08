@@ -7,10 +7,10 @@ Légende : ⬜ à faire · 🟨 en cours · ✅ terminé · ⏸ en attente d'une
 - ✅ Lecture du code, tests automatisés, état des lieux dans `AUDIT.md`.
 - ✅ Fichiers de suivi : `CLAUDE.md`, `ROADMAP.md`, `PROGRESS.md`, `CHANGELOG.md`.
 
-## Phase 1 — Fiabilisation et architecture
+## Phase 1 — Fiabilisation et architecture ✅
 Dépend de : phase 0.
 
-**1a. Protection des données** ✅ (testée automatiquement ; à vérifier sur iPad)
+**1a. Protection des données** ✅ (fusionnée dans `main`, validée sur iPad)
 - ✅ Stockage des plans dans IndexedDB, avec reprise automatique des plans existants du `localStorage`, sans les effacer.
 - ✅ Vérification de chaque écriture et alerte visible en cas d'échec (fin du faux « Enregistré »).
 - ✅ Copies de sécurité automatiques et historique des versions, avec restauration. Plans supprimés récupérables.
@@ -20,14 +20,14 @@ Dépend de : phase 0.
 - ✅ Demande de stockage persistant (`navigator.storage.persist`).
 - Validation : 7 tests automatisés dans `tests/stockage.test.mjs`, tous réussis.
 
-**1b. Architecture** ✅ (testée automatiquement ; à vérifier sur iPad)
+**1b. Architecture** ✅ (fusionnée dans `main`, validée sur iPad)
 - ✅ Découpage de `index.html` en 15 modules natifs dans `js/` (noyau, géométrie, murs, historique, symboles, rendu 2D, électricité, réseaux, interaction, tableau, interface, stockage, export, 3D, démarrage), sans changement de comportement.
 - ✅ Modèle de données documenté (`docs/ARCHITECTURE.md`) et système d'événements « le plan a changé » (`js/evenements.js`).
 - ✅ Service Worker : tous les modules en cache hors ligne ; avis « nouvelle version disponible » (`js/miseajour.js`).
 - Validation : 6 tests dans `tests/architecture.test.mjs`, mise à jour depuis la version de `main` simulée (plans conservés, hors ligne OK).
 - Suite prévue au fil des phases : extraire de `electricite.js` la partie sans écran (tables et contrôles) pour le moteur de calcul (phase 3) et le moteur de règles (phase 6).
 
-**1c. Performances et iPad** ✅ (testée automatiquement ; à vérifier sur iPad)
+**1c. Performances et iPad** ✅ (fusionnée dans `main`, validée sur iPad)
 - ✅ Rendu 2D limité à la zone visible, image mémorisée du plan pendant les aperçus (curseur, tracé de mur).
 - ✅ Annuler/rétablir moins gourmand en mémoire (blocs partagés entre étapes).
 - ✅ Apple Pencil : dessin au stylet, déplacement au doigt, paume ignorée, précision plus fine, aperçu au survol.
@@ -42,7 +42,7 @@ Dépend de : 1a, 1b.
 - ⏸ Import de catalogues fabricants (CSV/Excel, FAB-DIS) : **mis de côté par l’utilisateur le 4 novembre 2026** (utilité jugée faible pour l’instant). Déjà préparé (lecture CSV et .xlsx sans bibliothèque, reconnaissance des colonnes, conversion en articles, 4 tests dans `tests/catalogue.test.mjs`). En attente des fichiers de l'utilisateur pour : colonnes FAB-DIS, enregistrement selon le volume, écran d'import.
 - ✅ Import de plans (image ou PDF en fond de calque) : un fond par niveau, mise à l’échelle par 2 points ou par l’échelle d’impression du PDF, opacité, déplacement, rotation (format v4). `js/fond.js`, `js/fondcalc.js`, 4 tests dans `tests/fond.test.mjs`. PDF : première page, lue par Safari (à vérifier sur iPad).
 
-## Phase 3 — Électricité et calculs ✅ (fusionnée dans `main` ; essais iPad à faire ; une partie des tableaux Legrand en attente)
+## Phase 3 — Électricité et calculs ✅ (fusionnée dans `main`, validée sur iPad le 5 novembre 2026 ; une partie des tableaux Legrand en attente)
 Dépend de : 1b (le moteur de calcul peut démarrer plus tôt, car il est indépendant).
 - ✅ Moteur de calcul pur et testé (`js/calcul.js`, 13 tests dans `tests/calcul.test.mjs`) : intensités mono et triphasées, puissances P/Q/S, cos φ, chute de tension, protections (IB ≤ In ; In ≤ Iz en attente du tableau), bilan de puissance, équilibrage des phases. La section et le contrôle In ≤ Iz restent « vérification nécessaire » tant que les tableaux Legrand manquent.
 - ✅ Partie sans écran d'`electricite.js` sortie dans `js/elecdonnees.js` (résultat du tableau et des contrôles inchangé).
@@ -74,7 +74,7 @@ Dépend de : 3, 4.
 - ✅ Nouveau plan d'exemple « maison et atelier » (`js/exemple.js`), qui montre une fonction de chaque phase.
 - Validation : 90/90 tests.
 
-## Phase 7 — Chantier et variantes ✅ (à fusionner et à vérifier sur iPad)
+## Phase 7 — Chantier et variantes ✅ (fusionnée dans `main`, demande n°6)
 Dépend de : 1a (stockage IndexedDB indispensable pour les photos).
 - ✅ Mode chantier : onglet « Chantier » (plan simplifié), annotations au Pencil, photos localisées (IndexedDB, base à part, hors du plan et de l'annuler), cases « posé » par appareil et par circuit, réserves (statut, dates, échéance), historique ; chapitre « Suivi de chantier » du dossier PDF (photos comprises) ; photos dans la sauvegarde complète (`js/chantier.js`, `js/chantierui.js`, `js/photos.js`, format v9, 6 tests dans `tests/chantier.test.mjs`).
 - ✅ Variantes : économique, standard, haut de gamme…, dans le plan (partie électrique propre à chaque variante, bâtiment commun), comparaison (appareils, puissance, éclairage, matériel, contrôles du moteur de règles), version principale, jamais de variante perdue ; chapitre « Comparaison des variantes » du dossier PDF (`js/variantes.js`, `js/variantesui.js`, format v10, 4 tests dans `tests/variantes.test.mjs`).
@@ -85,7 +85,7 @@ Dépend de : 1a (stockage IndexedDB indispensable pour les photos).
 - ⬜ Tableaux NF C 15-100 manquants (extraits Legrand payants, à fournir par l'utilisateur) : courants admissibles Iz, modes de pose, facteurs de correction, chutes de tension maximales, constantes ρ et λ, simultanéité, remplissage des conduits (emplacement `remplissage_conduits` prêt dans `js/normes.js`). Les recopier dans `js/normes.js` (avec tests), puis activer In ≤ Iz, la limite de chute de tension et le remplissage.
 - ⬜ Rattacher les règles « de Calque » (`cq_…` dans `js/regles.js`) aux pages des extraits Legrand fournis, pour qu'elles puissent devenir « conformes » (changer leur version `v` et `REGLES_VERSION`).
 
-## Mission « développement autonome » (9 – 17 novembre 2026) 🟨
+## Mission « développement autonome » (9 – 17 novembre 2026) ✅ (fusionnée dans `main` ; pistes restantes ci-dessous)
 Travail continu, sans validation par phase (demande de l'utilisateur du 9 novembre 2026). Branche `claude/ecstatic-sagan-juah82`.
 - ✅ Export DXF (AutoCAD R12) par calques (`js/dxf.js`, 3 tests).
 - ✅ Quantitatif complet (global, par pièce, par circuit), chiffrage (prix et temps saisis), export CSV, chapitre du dossier PDF, format v11 (`js/quantitatif.js`, `js/quantitatifui.js`, 5 tests).
@@ -120,7 +120,7 @@ Branche `claude/calque-electrical-plans-module-tbt1ea`. Audit et architecture : 
 - ✅ Câblage en boîtes de dérivation (au choix, par défaut) et câbles à tirer depuis « Équipement minimal » (16 novembre 2026, `js/boites.js`).
 - ⬜ Pistes suivantes, par valeur : itinéraire d'un étage à l'autre en un geste ; reconnaissance des symboles d'un plan importé (DXF : blocs nommés) ; comparaison de deux plans (au-delà des variantes) ; liste des réservations et passages techniques à transmettre au gros œuvre.
 
-## Onglet « Schémas » (13 novembre 2026) ✅ (à essayer sur iPad, puis à fusionner)
+## Onglet « Schémas » (13 novembre 2026) ✅ (fusionné dans `main`)
 - ✅ Folios A3, cartouche, colonnes ; 45 symboles CEI simplifiés ; fils d'équerre, jonctions, insertion dans un fil ; Pencil, doigt, pincement.
 - ✅ Repères, numéros de contacts, équipotentielles et numéros de fils, potentiels et renvois entre folios, renvois croisés.
 - ✅ Nomenclature, borniers, liste des fils, contrôles ; modèles (démarrage direct, inverseur, télérupteur, va-et-vient) ; import du tableau du plan.
@@ -129,21 +129,21 @@ Branche `claude/calque-electrical-plans-module-tbt1ea`. Audit et architecture : 
 - ✅ Mode « Tester » (simulation des contacts : auto-maintien, verrouillages, télérupteur, minuterie, protections, relais thermique ; fils sous tension en couleur) — `js/simulation.js`.
 - ⬜ Pistes du mode test : temporisations réelles (compte à rebours), entrées et sorties d'automate, chronogramme.
 
-## Demandes du 13 novembre 2026 ✅ (à essayer sur iPad, puis à fusionner)
+## Demandes du 13 novembre 2026 ✅ (fusionnées dans `main`, demande n°13)
 - ✅ Trémie à la forme de l'escalier (L, U, hélice), escalier sans trémie, sol de pièce supprimé.
 - ✅ Terrasse et balcon d'un seul niveau, garde-corps.
 - ✅ Colonne de passage du tableau sur tous les niveaux, utilisée par les longueurs et le raccordement automatique.
 - ✅ Conducteurs choisis gaine par gaine : fils, câble à la taille juste, câble avec réserve, câble souple.
 - ⬜ Pistes : terrasse sans murs (contour dessiné librement), colonne étendue automatiquement à un nouvel étage, choix des conducteurs aussi depuis la fiche de la gaine.
 
-## Demande du 14 novembre 2026 : composition des murs ✅ (à essayer sur iPad, puis à fusionner)
+## Demande du 14 novembre 2026 : composition des murs ✅ (fusionnée dans `main`, demandes n°14 et 15)
 - ✅ Murs et cloisons couche par couche (plaque de plâtre, laine de verre, parpaing, brique…), compositions types, épaisseur calculée.
 - ✅ Plancher et plafond de chaque niveau (dalle, hourdis, plancher bois, faux plafond, combles).
 - ✅ Gaines logées dans la laine ou le vide technique (contrôle et placement automatique), gaines noyées dans la chape.
 - ✅ Dessin des couches sur le plan et dans les exports, surfaces des matériaux estimées.
 - ⬜ Pistes : couches visibles dans la vue 3D (coupe), plancher ou plafond propre à une pièce, matériaux dans le quantitatif et le chiffrage, boîtes d'encastrement adaptées à la cloison (plaque ou maçonnerie).
 
-## Suite du 14 novembre 2026 ✅ (à essayer sur iPad)
+## Suite du 14 novembre 2026 ✅ (fusionnée dans `main`)
 - ✅ Déperditions thermiques des murs, des pièces et des niveaux, comparées au chauffage posé.
 - ✅ Gaine dans la laine de verre du faux plafond (couche choisie).
 - ✅ Grande fenêtre « Ajouter un niveau » (avec « tous les murs »), sens d'élargissement d'un mur.
@@ -153,19 +153,35 @@ Branche `claude/calque-electrical-plans-module-tbt1ea`. Audit et architecture : 
 - ✅ Chaque calcul expliqué : but, formule, lettres, données, essai en direct.
 - ⬜ Pistes : lien depuis la fiche de calcul d'un circuit vers la fiche de l'onglet, exemple tiré du plan ouvert.
 
-## Demande du 15 novembre 2026 (soir) : cuisine et maison fonctionnelles ✅ (à essayer sur iPad, puis à fusionner)
+## Demande du 15 novembre 2026 (soir) : cuisine et maison fonctionnelles ✅ (fusionnée dans `main`, demande n°17)
 - Électroménager intégré dans les meubles (four sous la plaque, lave-vaisselle sous le plan, micro-ondes en colonne…), suivi du meuble, dessin en pointillés et 3D (`integration.js`, `integrationui.js`). Format v18.
 - Sortie de câble radiateur et prises des appareils proposées par « Équipement minimal » ; puissance conseillée d'un radiateur d'après les déperditions de la pièce.
 - Pistes : intégration dans les meubles d'angle en L ; marge de relance saisie pour la puissance conseillée.
 
-## Demande du 16 novembre 2026 : câbles à tirer, boîtes de dérivation ✅ (à essayer sur iPad, puis à fusionner)
+## Demande du 16 novembre 2026 : câbles à tirer, boîtes de dérivation ✅ (fusionnée dans `main`)
 - ✅ « Équipement minimal » : raccordement de la hotte, du sèche-serviettes, du chauffe-eau, du réfrigérateur, du micro-ondes et de la chaudière du mobilier ; « Câbles à tirer » pour tous les appareils déjà posés.
 - ✅ Raccordement automatique en boîtes de dérivation au plafond, gaines au plafond, descentes dans les cloisons (`js/boites.js`) ; « De proche en proche » reste au choix.
 - ⬜ Pistes : boîte murale (`derivation_mur`) au lieu du plafond quand le plafond n'a pas de vide technique ; gaines horizontales dans la couche de passage des cloisons (pose « cloison ») quand c'est plus court ; contrôle « boîte accessible » (trappe de visite) ; nombre de bornes par boîte.
 
-## Demandes du 17 novembre 2026 ✅ (à essayer sur iPad, puis à fusionner)
+## Demandes du 17 novembre 2026 ✅ (fusionnées dans `main`, demande n°18)
 - ✅ Murs inclinés (maison en A), masqués en 3D ; toits plat / 1 / 2 / 4 pans avec panneaux solaires ; terrasses et sols sans murs ; piscine (volumes, équipements) ; chauffe-eau (5 types, volume conseillé) ; KNX (bus, adresses physiques et de groupe, contrôles, CSV) ; ossature bois à l'américaine (format v20).
 - ⬜ Pistes : catalogues KNX des fabricants (références, consommation, nombre de sorties) à importer quand l'utilisateur les fournira ; affectation des sorties d'actionneur canal par canal ; export au format d'import d'ETS à vérifier avec un vrai projet ; toit en L ou en T (plusieurs faîtages), lucarnes et fenêtres de toit ; pignon triangulaire d'une maison en A (mur de pignon découpé sous les rampants) ; murs inclinés pris en compte dans la surface des parois (thermique) ; montants dessinés en 3D ; calepinage des panneaux en évitant les fenêtres de toit et les cheminées ; production solaire (données d'ensoleillement à fournir).
+
+## Confort sur ordinateur (23 novembre 2026) ✅ (fusionné dans `main`, demande n°19)
+- ✅ Barres de défilement du plan, menu du clic droit, molette (zoom ou défilement), raccourcis + − 0 ? Ctrl S, panneau de droite redimensionnable (`js/pc.js`).
+
+## Sélection au double toucher et plan allégé (24 novembre 2026) ✅ (fusionné dans `main`, demande n°20)
+- ✅ Outil Sélection : glisser déplace le plan, toucher 2 fois choisit un objet (réglage « Toucher 1 fois » pour revenir comme avant).
+- ✅ Plan allégé : les textes du plan ne se chevauchent plus à l'écran (les exports dessinent tout).
+
+## Bibliothèque électrique professionnelle (8 décembre 2026) 🟨 (premier lot fusionné dans `main`)
+Détail et plan complet : `docs/BIBLIOTHEQUE_ELECTRIQUE.md` (§ 10).
+- ✅ Audit ; 1 272 symboles de la collection QElectroTech (CC BY 3.0) ; bibliothèque unique par familles ; mode « Tester » pour environ 280 symboles de la collection.
+- ✅ Fiches de 39 composants (simple / détaillée), caractéristiques saisies sur les symboles (format v21), reprises dans la nomenclature.
+- ✅ Contrôles des raccordements (courts-circuits, terre, tension des bobines et récepteurs, phases d'un moteur, bornes oubliées).
+- ✅ Références des normes : 32 normes citées et leur statut, règle et version de chaque contrôle des schémas, versions sur le dossier PDF.
+- ✅ Calque « Gaines de VMC » sur le plan 2D.
+- ⬜ Suite : fonction de chaque borne et cohérence schéma ↔ bornier ; fiches plus nombreuses ; calculs pour moteurs et armoires ; import de catalogues fournis par l'utilisateur ; schémas de référence.
 
 ## Études thermiques (question du 16 novembre 2026)
 - Aujourd'hui : déperditions par une méthode simplifiée inspirée de la NF EN 12831 (`thermique.js`), jamais présentée comme réglementaire.
