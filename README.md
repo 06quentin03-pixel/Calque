@@ -50,6 +50,7 @@ Exports : dossier PDF, PDF à l'échelle, PNG, SVG, DXF, CSV.
 | [`ROADMAP.md`](ROADMAP.md) | tous | Plan d'ensemble et prochaines étapes |
 | [`CHANGELOG.md`](CHANGELOG.md) | tous | Historique détaillé des modifications |
 | [`PROGRESS.md`](PROGRESS.md) | tous | Journal des sessions de travail |
+| [`GUIDE_DEVELOPPEUR.md`](GUIDE_DEVELOPPEUR.md) | développement | **Pour commencer** : travailler sur Calque avec son propre Claude Code, installer et lancer les tests |
 | [`NEXT_SESSION.md`](NEXT_SESSION.md) | développement | Consignes de la prochaine session et essais à faire sur l'iPad |
 | [`CLAUDE.md`](CLAUDE.md) | développement | Règles permanentes du projet |
 | [`TECHNICAL_DECISIONS.md`](TECHNICAL_DECISIONS.md) | développement | Choix techniques et leurs raisons |
@@ -65,6 +66,8 @@ Exports : dossier PDF, PDF à l'échelle, PNG, SVG, DXF, CSV.
 - Les moteurs de calcul, de règles, de câblage, de schémas et de documents sont du JavaScript pur, sans écran, testables avec Node.
 - Le plan est un seul objet JSON `P`, lu par la 2D, la 3D, le tableau et les exports. Son format est versionné (`PLAN_VERSION` dans `js/noyau.js`, actuellement **21**) et chaque évolution ajoute une migration dans `js/stockage.js`.
 - `sw.js` (Service Worker « réseau d'abord ») garde l'application disponible hors ligne. Tout nouveau fichier de `js/` doit être ajouté à sa liste `CORE`, et le nom du cache doit changer.
+
+Guide complet pour un nouveau développeur : [`GUIDE_DEVELOPPEUR.md`](GUIDE_DEVELOPPEUR.md).
 
 Lancer en local :
 

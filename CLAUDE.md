@@ -2,7 +2,7 @@
 
 À lire au début de **chaque** session, avant toute modification, avec `PROJECT_STATE.md` (état du projet), `TECHNICAL_DECISIONS.md` (choix techniques), `NEXT_SESSION.md` (consignes de la session), `ROADMAP.md` et `PROGRESS.md`.
 Une session par phase : à la fin de chaque phase, mettre à jour ces trois fichiers et réécrire `NEXT_SESSION.md` pour la phase suivante.
-`README.md` est la page d'accueil du dépôt sur GitHub (présentation pour l'utilisateur, liste des documents) : la compléter quand une fonction visible ou un document est ajouté.
+`README.md` est la page d'accueil du dépôt sur GitHub (présentation pour l'utilisateur, liste des documents) : la compléter quand une fonction visible ou un document est ajouté. `GUIDE_DEVELOPPEUR.md` explique à un autre développeur (copie reçue en zip, son propre Claude Code) comment travailler et tester : le tenir à jour si l'installation des tests ou les règles techniques changent.
 
 ## Le projet
 
