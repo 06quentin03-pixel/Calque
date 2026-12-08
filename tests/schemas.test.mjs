@@ -135,7 +135,7 @@ test('écran : onglet Schémas, folio vide, bibliothèque, pose avec repère, fi
   await page.waitForSelector('#modal .exp-act', { timeout: 15000 });
   assert.match(await page.$eval('#modal', (m) => m.textContent), /\.pdf prêt/);
   const pdf = await page.evaluate(async () => { const U = await import('./js/schemaui.js'); const r = await U.dossierPdf(); return { pages: r.pages, taille: r.blob.size }; });
-  assert.equal(pdf.pages, 3, 'folio + nomenclature + liste des fils'); assert.ok(pdf.taille > 2000);
+  assert.equal(pdf.pages, 4, 'folio + nomenclature + liste des fils + contrôles du schéma'); assert.ok(pdf.taille > 2000);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

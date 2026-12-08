@@ -15,11 +15,18 @@ Avant toute modification :
 1. Lis CLAUDE.md, PROJECT_STATE.md, TECHNICAL_DECISIONS.md, NEXT_SESSION.md, ROADMAP.md, PROGRESS.md, CHANGELOG.md,
    docs/ARCHITECTURE.md, docs/BIBLIOTHEQUE_ELECTRIQUE.md et THIRD_PARTY_LICENSES.md, et respecte toutes les règles de CLAUDE.md.
 2. Demande-moi le résultat de mes essais sur l'iPad (liste ci-dessous) et corrige d'abord ce qui ne va pas.
-3. Continue le plan de docs/BIBLIOTHEQUE_ELECTRIQUE.md (§ 10) : références des normes, calculs pour moteurs et armoires, une étape à la fois, testée, avec le plan
+3. Continue le plan de docs/BIBLIOTHEQUE_ELECTRIQUE.md (§ 10) : calculs pour moteurs et armoires, une étape à la fois, testée, avec le plan
    d'exemple complété. Explique-moi tout simplement, en français : je débute sur GitHub et j'utilise un iPad.
 ```
 
 ---
+
+## Essais du 8 décembre 2026 (nuit) : références des normes
+1. Plan d'exemple › Schémas › Listes › **Normes** : 32 normes, la NF C 15-100 seule appliquée (extrait Legrand), les autres « texte non consulté ».
+2. Listes › Contrôles : sous chaque constat, « Règle et source » (nom, version, « pas une règle de norme »).
+3. Fiche détaillée d'un disjoncteur : statut de chaque norme citée.
+4. Exporter le dossier PDF des schémas : dernière page « Contrôles du schéma » avec les versions.
+5. Tableau › Contrôle NF C 15-100 : en bas, « Normes citées dans Calque ».
 
 ## Essai du 8 décembre 2026 (nuit) : calque « Gaines de VMC »
 1. Plan d'exemple › vue Plan › bouton des calques (« Tous les calques ») › ligne « Gaines de VMC ».

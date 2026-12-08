@@ -202,4 +202,5 @@ prises (2), automate (8), arrêt d'urgence (9), alarme / contrôle d'accès (10)
 | 4 (suite) | Fiches plus nombreuses (électronique, appareils du bâtiment), comparaison, variantes | à faire |
 | 5 | Contrôles des raccordements (`elecverif.js`) : courts-circuits, terre, tension des récepteurs, phases, bornes oubliées | ✅ 8 décembre 2026 |
 | 5 (suite) | Fonction de chaque borne dans la bibliothèque, cohérence schéma ↔ bornier, protection en amont de chaque récepteur | à faire |
-| 6 à 9 | Référentiels, calculs industriels, catalogue (import), schémas de référence | à faire |
+| 6 | Références des normes (`referentiels.js`) : normes citées et statut, règles des contrôles des schémas, versions imprimées | ✅ 8 décembre 2026 |
+| 7 à 9 | Calculs industriels, catalogue (import), schémas de référence | à faire |

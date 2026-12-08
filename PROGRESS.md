@@ -1,4 +1,5 @@
 ## 8 décembre 2026 — Bibliothèque électrique professionnelle : phase 1 (audit)
+- Nuit (fin) : références des normes (`referentiels.js`) : 32 normes citées et leur statut, règle et version de chaque contrôle des schémas, versions sur le dossier PDF. Tests : `tests/referentiels.test.mjs` (3).
 - Nuit (suite) : calque « Gaines de VMC » sur le plan 2D (demande de l'utilisateur).
 - Nuit : contrôles des raccordements (`elecverif.js` : courts-circuits, terre, tension des bobines, phases d'un moteur, bornes oubliées), folio d'exercice dans le plan d'exemple. Tests : `tests/elecverif.test.mjs` (6).
 - Soir : fiches des composants (39 fiches, simple / détaillée), caractéristiques saisies sur les symboles (format v21), nomenclature. Tests : `tests/bibelec.test.mjs` (4).

@@ -202,18 +202,18 @@ function renvois(sch) {
 function controlesSchema(sch) {
   const out = [], app = appareils(sch), eq = equipotentielles(sch);
   for (const a of app.values()) {
-    if (a.contacts.length && !a.bobines.length && !a.autres.length) out.push({ niveau: 'avertissement', msg: `${a.rep} : contact(s) sans bobine ni appareil dessiné (renvoi impossible).`, rep: a.rep });
-    if (a.bobines.length > 1) out.push({ niveau: 'erreur', msg: `${a.rep} : ${a.bobines.length} bobines portent le même repère.`, rep: a.rep });
+    if (a.contacts.length && !a.bobines.length && !a.autres.length) out.push({ niveau: 'avertissement', msg: `${a.rep} : contact(s) sans bobine ni appareil dessiné (renvoi impossible).`, rep: a.rep, regle: 'sch_contact_sans_bobine' });
+    if (a.bobines.length > 1) out.push({ niveau: 'erreur', msg: `${a.rep} : ${a.bobines.length} bobines portent le même repère.`, rep: a.rep, regle: 'sch_bobines_double' });
   }
   /* bornes non raccordées (sauf potentiels et renvois) */
   sch.folios.forEach((f, fi) => { for (const s of f.syms) { const d = SYM_BY.get(s.t); if (!d || d.role === 'pot' || d.role === 'renvoi') continue;
     const libres = d.bornes.filter((b, i) => !eq.parBorne.has(`${s.id}:${i}`)).length;
-    if (libres && libres === d.bornes.length) out.push({ niveau: 'suggestion', msg: `${s.rep || d.n} (folio ${fi + 1}) n’est relié à aucun fil.`, rep: s.rep, sym: s.id, fi });
+    if (libres && libres === d.bornes.length) out.push({ niveau: 'suggestion', msg: `${s.rep || d.n} (folio ${fi + 1}) n’est relié à aucun fil.`, rep: s.rep, sym: s.id, fi, regle: 'sch_symbole_isole' });
   } });
   /* bornier : numéro en double */
-  for (const b of borniers(sch, eq)) { const vu = new Set(); for (const x of b.bornes) { if (vu.has(x.num)) out.push({ niveau: 'erreur', msg: `Bornier ${b.rep} : borne ${x.num} en double.`, rep: b.rep }); vu.add(x.num); } }
+  for (const b of borniers(sch, eq)) { const vu = new Set(); for (const x of b.bornes) { if (vu.has(x.num)) out.push({ niveau: 'erreur', msg: `Bornier ${b.rep} : borne ${x.num} en double.`, rep: b.rep, regle: 'sch_borne_double' }); vu.add(x.num); } }
   /* renvoi sans correspondant */
-  for (const [k, l] of renvois(sch)) if (l.length < 2) out.push({ niveau: 'avertissement', msg: `Renvoi « ${k} » sans renvoi de même nom sur un autre folio.` });
+  for (const [k, l] of renvois(sch)) if (l.length < 2) out.push({ niveau: 'avertissement', msg: `Renvoi « ${k} » sans renvoi de même nom sur un autre folio.`, regle: 'sch_renvoi_seul' });
   return out;
 }
 

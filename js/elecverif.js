@@ -97,7 +97,7 @@ const proche = (a, b) => Math.abs(a - b) <= 0.1 * Math.max(a, b);
 function controlesRaccordements(sch) {
   if (!sch || !Array.isArray(sch.folios)) return [];
   const A = analyser(sch), out = [], app = appareils(sch);
-  const dit = (niveau, x, msg) => out.push({ niveau, msg, rep: x ? x.s.rep : undefined, sym: x ? x.s.id : undefined, fi: x ? x.fi : undefined, type: 'raccordement' });
+  const dit = (niveau, x, msg, regle) => out.push({ niveau, msg, rep: x ? x.s.rep : undefined, sym: x ? x.s.id : undefined, fi: x ? x.fi : undefined, type: 'raccordement', regle });
   /* 1. court-circuit direct : deux potentiels sur un même fil */
   for (const n of A.eq.nets) {
     const ts = [...(A.direct.get(n.id) || [])];
@@ -107,7 +107,7 @@ function controlesRaccordements(sch) {
         /* étiquette en cause : celle posée sur un même fil (sans compter les liaisons par le nom) qu'une étiquette de l'autre potentiel */
         const pots = n.membres.filter((x) => SYM_BY.get(x.sym.t).role === 'pot'), loc = locaux(sch);
         const m = pots.find((x) => jeton(x.sym.num) === ts[j] && pots.some((y) => jeton(y.sym.num) === ts[i] && loc(x) === loc(y))) || pots.find((x) => jeton(x.sym.num) === ts[j]) || pots[0], fi = m ? m.fi : n.folios[0];
-        out.push({ niveau: 'erreur', msg: `Fil ${n.nom} (folio ${fi + 1}) : ${pe ? 'la terre (PE) est reliée à un conducteur actif' : `${lib(ts[i])} et ${lib(ts[j])} sont reliés directement : court-circuit`}.`, sym: m ? m.sym.id : undefined, fi, type: 'raccordement' });
+        out.push({ niveau: 'erreur', msg: `Fil ${n.nom} (folio ${fi + 1}) : ${pe ? 'la terre (PE) est reliée à un conducteur actif' : `${lib(ts[i])} et ${lib(ts[j])} sont reliés directement : court-circuit`}.`, sym: m ? m.sym.id : undefined, fi, type: 'raccordement', regle: pe ? 'rac_terre_active' : 'rac_court_circuit' });
         i = ts.length; break;
       }
     }
@@ -120,29 +120,29 @@ function controlesRaccordements(sch) {
     d.bornes.forEach((b, i) => {
       if (!/^(pe|terre)$/i.test(b.n)) return;
       const ts = A.direct.get(A.netDe(s, i)) || new Set();
-      if ([...ts].some(actif)) dit('erreur', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : sa borne de terre ${b.n} est reliée à ${[...ts].filter(actif).map(lib).join(', ')}.`);
-      else if (!lie[i] && lie.some(Boolean)) dit('avertissement', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : borne de terre ${b.n} non raccordée.`);
+      if ([...ts].some(actif)) dit('erreur', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : sa borne de terre ${b.n} est reliée à ${[...ts].filter(actif).map(lib).join(', ')}.`, 'rac_terre_active');
+      else if (!lie[i] && lie.some(Boolean)) dit('avertissement', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : borne de terre ${b.n} non raccordée.`, 'rac_terre_oubliee');
     });
     /* 3. bornes oubliées : appareil raccordé en partie */
     const libres = d.bornes.map((b, i) => i).filter((i) => !lie[i] && !/^(pe|terre)$/i.test(d.bornes[i].n));
     if (libres.length && libres.length < d.bornes.length) {
       const k = comp(d), important = d.bornes.length <= 2 || ESTCHARGE(d) || (k && k.k === 'moteur3') || d.role === 'contact';
-      dit(important ? 'avertissement' : 'suggestion', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : borne${libres.length > 1 ? 's' : ''} ${libres.map((i) => noms[i] || d.bornes[i].n).join(', ')} non raccordée${libres.length > 1 ? 's' : ''}.`);
+      dit(important ? 'avertissement' : 'suggestion', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : borne${libres.length > 1 ? 's' : ''} ${libres.map((i) => noms[i] || d.bornes[i].n).join(', ')} non raccordée${libres.length > 1 ? 's' : ''}.`, 'rac_borne_oubliee');
     }
     if (!A.sources) continue; // sans étiquette de potentiel, les tensions ne sont pas connues
     /* 4. moteur triphasé : phases reçues */
     const k = comp(d);
     if (k && k.k === 'moteur3' && Array.isArray(k.bornes) && k.bornes.every((i) => lie[i])) {
       const ph = new Set(); for (const i of k.bornes) for (const t of A.jetonsPossibles(A.netDe(s, i))) if (PHASES.has(t)) ph.add(t);
-      if (ph.size && ph.size < 3) dit('avertissement', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : moteur triphasé qui ne peut recevoir que ${[...ph].sort().join(', ')} : il manque ${['L1', 'L2', 'L3'].filter((p) => !ph.has(p)).join(', ')}.`);
+      if (ph.size && ph.size < 3) dit('avertissement', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : moteur triphasé qui ne peut recevoir que ${[...ph].sort().join(', ')} : il manque ${['L1', 'L2', 'L3'].filter((p) => !ph.has(p)).join(', ')}.`, 'rac_phase_manquante');
     }
     /* 5. récepteur à deux bornes : alimentation possible et tension saisie */
     if (ESTCHARGE(d) && d.bornes.length === 2 && lie[0] && lie[1]) {
       const a = A.jetonsPossibles(A.netDe(s, 0)), b = A.jetonsPossibles(A.netDe(s, 1));
       const ts = tensionsPossibles(A, s, 0, 1);
       if (!ts.length) {
-        if (![...a].some(actif) || ![...b].some(actif)) { const i = ![...a].some(actif) ? 0 : 1; dit('avertissement', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : la borne ${noms[i] || d.bornes[i].n} ne rejoint aucune source : ${d.role === 'bobine' ? 'la bobine' : 'l’appareil'} ne peut jamais être alimenté${d.role === 'bobine' ? 'e' : ''}.`); }
-        else dit('avertissement', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : ses deux bornes ne reçoivent que ${[...new Set([...a, ...b])].filter(actif).map(lib).join(', ')} : aucune tension à ses bornes.`);
+        if (![...a].some(actif) || ![...b].some(actif)) { const i = ![...a].some(actif) ? 0 : 1; dit('avertissement', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : la borne ${noms[i] || d.bornes[i].n} ne rejoint aucune source : ${d.role === 'bobine' ? 'la bobine' : 'l’appareil'} ne peut jamais être alimenté${d.role === 'bobine' ? 'e' : ''}.`, 'rac_sans_source'); }
+        else dit('avertissement', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : ses deux bornes ne reçoivent que ${[...new Set([...a, ...b])].filter(actif).map(lib).join(', ')} : aucune tension à ses bornes.`, 'rac_sans_source');
         continue;
       }
       const sa = tensionSaisie(s, d); if (!sa) continue;
@@ -150,7 +150,7 @@ function controlesRaccordements(sch) {
       const bonne = connues.some((t) => proche(t.u, sa.u) && (!sa.nat || sa.nat === t.nat));
       if (connues.length && !bonne) {
         const quoi = d.role === 'bobine' ? 'bobine' : 'appareil';
-        dit('erreur', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : ${quoi} prévu${quoi === 'bobine' ? 'e' : ''} pour ${fmt(sa.u)} V${sa.nat ? ' ' + sa.nat : ''} (valeur saisie) mais alimenté${quoi === 'bobine' ? 'e' : ''} en ${connues.map(libU).join(' ou ')}.`);
+        dit('erreur', x, `${nomSym(s, d)} (${position(x.fi, s.x)}) : ${quoi} prévu${quoi === 'bobine' ? 'e' : ''} pour ${fmt(sa.u)} V${sa.nat ? ' ' + sa.nat : ''} (valeur saisie) mais alimenté${quoi === 'bobine' ? 'e' : ''} en ${connues.map(libU).join(' ou ')}.`, 'rac_tension');
       }
     }
   }

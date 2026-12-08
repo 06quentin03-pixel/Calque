@@ -81,7 +81,7 @@ test('écran : fiche depuis la bibliothèque et depuis le symbole posé (simple,
   assert.match(txt, /Disjoncteur moteur/); assert.match(txt, /À quoi ça sert/); assert.match(txt, /En mode « Tester »/); assert.doesNotMatch(txt, /Points de vigilance/);
   await page.click('#modal .seg button:has-text("Détaillée")'); await wait(page, 300);
   txt = await page.$eval('#modal', (x) => x.textContent);
-  assert.match(txt, /Points de vigilance/); assert.match(txt, /Références/); assert.match(txt, /texte n’a pas été consulté/);
+  assert.match(txt, /Points de vigilance/); assert.match(txt, /Références/); assert.match(txt, /texte non consulté/);
   assert.equal(await page.evaluate(async () => (await import('./js/noyau.js')).S.ficheNiveau), 'detail');
   await page.click('#modal button:has-text("Poser ce symbole")'); await wait(page, 200);
   assert.equal(await page.evaluate(async () => (await import('./js/schemaui.js')).ETAT_SCHEMA.place), 'disjmot');

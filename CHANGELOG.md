@@ -1,5 +1,12 @@
 # CHANGELOG — historique des modifications
 
+## 2026-12-08 (nuit, fin) — Références des normes
+- `js/referentiels.js` (sans écran) : liste des **32 normes citées** par Calque avec leur statut : la NF C 15-100 est la seule appliquée (tableaux recopiés de l'extrait Legrand MM224003, édition du 23 août 2024) ; les autres sont « citées pour information, texte non consulté, édition non consultée ».
+- **Règle, version et source de chaque contrôle des schémas** (12 règles, « Calque-contrôles-schémas 2026.12 (1) ») : chaque constat indique sa règle (Listes › Contrôles › « Règle et source ») ; ce sont des contrôles de cohérence propres à Calque, jamais présentés comme des règles de norme.
+- Écran : onglet **Listes › Normes** dans les schémas ; la même liste sous le contrôle NF C 15-100 du tableau ; dans la fiche détaillée, statut de chaque norme citée.
+- Dossier PDF des schémas : page « Contrôles du schéma » (constats, règles) avec les versions des jeux de règles (règles du tableau, contrôles des schémas, fiches).
+- Tests : `tests/referentiels.test.mjs` (3 tests : chaque norme d'une fiche répertoriée, chaque constat rattaché à une règle, écran et PDF) ; `exemple`, `schemas` (PDF : 4 pages), `bibelec`, `elecverif`, `qet`, `regles`, `documents`, `architecture`, `ergonomie`.
+
 ## 2026-12-08 (nuit, suite) — Calque « Gaines de VMC »
 - Demande de l'utilisateur : un calque à part pour les gaines de VMC sur le plan 2D. Nouveau calque « Gaines de VMC » (`calques.js`) : les conduits `sys: 'vmc'` y sont rangés (avant : « Équipements spécialisés ») ; ils s'affichent, se masquent, se verrouillent, s'estompent et se colorent séparément (Calques › Gaines de VMC).
 - Vues prédéfinies : le calque est affiché là où les gaines de VMC l'étaient déjà (vues qui montrent les équipements spécialisés) ; vues enregistrées et réglages des plans existants : rien ne change (calque affiché par défaut). Aucun changement du format.

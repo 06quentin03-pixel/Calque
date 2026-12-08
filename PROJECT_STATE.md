@@ -45,6 +45,7 @@ Détail : `docs/BIBLIOTHEQUE_ELECTRIQUE.md`, licences : `THIRD_PARTY_LICENSES.md
 - Bibliothèque **unique** (`schemabiblio.js`) : 14 familles communes aux symboles de Calque et de QElectroTech, favoris, recherche. **Mode « Tester »** pour environ 280 symboles de la collection (comportement déduit : `comportementQet` dans `schemaqet.js`).
 - **Fiches des composants** (format v21) : `bibelec.js` + `bibelecfiches.js` ; 39 fiches (simple / détaillée), bouton ⓘ dans la bibliothèque, caractéristiques saisies sur le symbole (`s.car`), reprises dans la nomenclature.
 - **Contrôles des raccordements** (`elecverif.js`) : courts-circuits directs, terre, tension saisie des bobines et récepteurs comparée à celle reçue, moteur sans une phase, bornes oubliées ; folio d'exercice dans le plan d'exemple.
+- **Références des normes** (`referentiels.js`) : normes citées et leur statut, règle/version/source de chaque contrôle des schémas, Listes › Normes, versions sur le dossier PDF.
 - À faire : bornes typées (fonction de chaque borne dans la bibliothèque, cohérence schéma ↔ bornier) et contrôles (format v21), référentiels, calculs industriels, catalogue fabricants (voir le plan du document).
 
 ## Plan d'exemple

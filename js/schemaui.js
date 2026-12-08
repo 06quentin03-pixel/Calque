@@ -11,6 +11,8 @@ import * as QQ from './schemaqet.js';
 import * as BI from './schemabiblio.js';
 import * as BE from './bibelec.js';
 import * as EVF from './elecverif.js';
+import * as RF from './referentiels.js';
+import { referencesView } from './reglesui.js';
 import * as SIM from './simulation.js';
 import { commit } from './interaction.js';
 import { body, btn, btns, closeModal, h, inspHead, kv, openModal, sec, textField, toast } from './interface.js';
@@ -616,7 +618,8 @@ async function ouvrirFiche(t, s) {
     kids.push(sec('Principe', h('p', null, F.principe)), sec('Raccordement', h('p', null, F.raccord)),
       F.vig && F.vig.length ? sec('Points de vigilance', h('ul', { class: 'fiche-l' }, F.vig.map((x) => h('li', null, x)))) : null,
       cmp.car.length ? sec('Caractéristiques à relever', h('p', null, cmp.car.map((c) => c.n + (c.u ? ` (${c.u})` : '')).join(' · '))) : null,
-      F.normes && F.normes.length ? sec('Références', h('ul', { class: 'fiche-l' }, F.normes.map((x) => h('li', null, x))), h('p', { class: 'note' }, 'Citées pour information : leur texte n’a pas été consulté par Calque. Aucune conformité n’est déduite de cette fiche.')) : null);
+      F.normes && F.normes.length ? sec('Références', h('ul', { class: 'fiche-l' }, F.normes.map((x) => h('li', null, x, h('small', { class: 'note', style: 'display:block' }, RF.referencesDans(x).map((r) => `${r} : ${RF.statutNorme(r)}`).join(' · '))))),
+        h('p', { class: 'note' }, 'Aucune conformité n’est déduite de cette fiche. Liste complète : Listes › Normes.')) : null);
   }
   if (s) kids.push(sec('Cet appareil', kv([['Repère', s.rep || '—'], ['Caractéristiques saisies', car || 'aucune'], ['Référence', s.ref || 'à saisir']])));
   if (d.qet) kids.push(h('p', { class: 'note' }, QQ.attribution(d)));
@@ -651,8 +654,13 @@ function ouvrirListes(onglet) {
     h('h3', null, 'Quantités'), table(['Appareil', 'Quantité'], n.quantites.map((q) => h('tr', null, h('td', null, q.appareil), h('td', null, String(q.n)))))]; }
   else if (onglet === 'bor') { const b = SC.borniers(S0, eq); corps = b.length ? b.map((x) => [h('h3', null, `Bornier ${x.rep} (${x.bornes.length} bornes)`), table(['Borne', 'Potentiel', 'Désignation', 'Folio'], x.bornes.map((r) => h('tr', null, h('td', null, h('b', null, r.num)), h('td', null, h('span', { class: 'sch-net' }, r.potentiel)), h('td', null, r.des || '—'), h('td', null, r.pos))))]).flat() : [h('p', { class: 'note' }, 'Aucune borne : posez des « Bornes de bornier » (catégorie Bornes et renvois).')]; }
   else if (onglet === 'fils') { const l = SC.listeFils(S0, eq); corps = [table(['Fil', 'Relie', 'Folios'], l.map((x) => h('tr', null, h('td', null, h('span', { class: 'sch-net' }, x.nom)), h('td', null, x.connexions.join(' · ') || '—'), h('td', null, x.folios.join(', ')))))]; }
-  else { const c = EVF.controlerTout(S0); corps = c.length ? [h('div', { class: 'ev-list' }, c.map((x) => h('div', { class: 'ev-chk ' + (x.niveau === 'erreur' ? 'err' : x.niveau === 'avertissement' ? 'warn' : 'info') }, h('span', { class: 'ic' }, x.niveau === 'suggestion' ? 'i' : '!'), h('span', { class: 'tx' }, h('span', { class: 'ci-niv ' + x.niveau }, x.niveau), x.msg), x.sym != null ? btn('Voir', () => aller(x.fi, x.sym), 'sm') : null)))] : [h('p', { class: 'note' }, 'Aucun constat.')]; }
-  openModal('Listes du schéma', h('div', { class: 'seg' }, tab('nom', 'Nomenclature'), tab('bor', 'Borniers'), tab('fils', 'Fils'), tab('ctl', 'Contrôles')), ...corps,
+  else if (onglet === 'ref') corps = [referencesView(true)];
+  else { const c = EVF.controlerTout(S0);
+    const regle = (x) => { const r = RF.regleSchema(x.regle); return r ? h('details', { class: 'rg-det' }, h('summary', null, 'Règle et source'), h('dl', { class: 'rg-dl' },
+      h('dt', null, 'Règle'), h('dd', null, `${r.nom} — ${r.id}, version ${r.v}`), h('dt', null, 'Vérifie'), h('dd', null, r.detail), h('dt', null, 'Source'), h('dd', null, r.source), h('dt', null, 'Édition'), h('dd', null, r.edition))) : null; };
+    corps = [c.length ? h('div', { class: 'ev-list' }, c.map((x) => h('div', { class: 'ev-chk ' + (x.niveau === 'erreur' ? 'err' : x.niveau === 'avertissement' ? 'warn' : 'info'), 'data-regle': x.regle || '' }, h('span', { class: 'ic' }, x.niveau === 'suggestion' ? 'i' : '!'), h('span', { class: 'tx' }, h('span', { class: 'ci-niv ' + x.niveau }, x.niveau), x.msg, regle(x)), x.sym != null ? btn('Voir', () => aller(x.fi, x.sym), 'sm') : null))) : h('p', { class: 'note' }, 'Aucun constat.'),
+      h('p', { class: 'note' }, `Contrôles : ${RF.SCHEMA_VERSION}. Contrôles de cohérence du schéma dessiné, propres à Calque : aucun n’est une règle de norme (liste dans l’onglet « Normes »).`)]; }
+  openModal('Listes du schéma', h('div', { class: 'seg' }, tab('nom', 'Nomenclature'), tab('bor', 'Borniers'), tab('fils', 'Fils'), tab('ctl', 'Contrôles'), tab('ref', 'Normes')), ...corps,
     h('p', { class: 'note' }, 'Calculées depuis les folios : toute modification du schéma s’y reporte. Constats de Calque, pas une vérification réglementaire.'));
   const m = $('#modal'); if (m) m.style.width = 'min(860px, calc(100vw - 32px))';
 }
@@ -665,6 +673,9 @@ function pagesListes(S0) {
     { titre: 'Nomenclature', cols: [['Repère', 20], ['Appareil', 72], ['Désignation', 72], ['Composition', 82], ['Caractéristiques', 76], ['Référence', 44], ['Folio', 34]], rows: n.lignes.map((l) => [l.rep, l.appareil, l.des || '—', l.composition, l.car || '—', l.ref || 'à saisir', l.positions.join(', ')]) },
     ...b.map((x) => ({ titre: `Bornier ${x.rep}`, cols: [['Borne', 25], ['Potentiel', 40], ['Désignation', 200], ['Folio', 40]], rows: x.bornes.map((r) => [r.num, r.potentiel, r.des || '—', r.pos]) })),
     { titre: 'Liste des fils', cols: [['Fil', 25], ['Relie', 300], ['Folios', 50]], rows: lf.map((x) => [x.nom, x.connexions.join(' · ') || '—', x.folios.join(', ')]) },
+    { titre: `Contrôles du schéma (${RF.SCHEMA_VERSION})`, cols: [['Niveau', 30], ['Constat', 280], ['Règle', 90]],
+      rows: (() => { const c = EVF.controlerTout(S0).map((x) => [x.niveau, x.msg, x.regle && RF.regleSchema(x.regle) ? `${RF.regleSchema(x.regle).nom} (v${RF.regleSchema(x.regle).v})` : '—']);
+        return [...(c.length ? c : [['—', 'Aucun constat.', '']]), ['', 'Contrôles de cohérence du schéma dessiné, propres à Calque : ce ne sont pas des règles de norme.', ''], ['', RF.texteVersions(), '']]; })() },
   ];
   const pages = [];
   for (const t of tables) { const par = 40; for (let i = 0; i < Math.max(1, t.rows.length); i += par) pages.push({ titre: t.titre + (i ? ' (suite)' : ''), cols: t.cols, rows: t.rows.slice(i, i + par) }); }

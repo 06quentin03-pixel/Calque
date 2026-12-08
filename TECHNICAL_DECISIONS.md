@@ -36,6 +36,10 @@
 - **Identifiant** `qet:<chemin du fichier dans la collection>` : stable tant que la collection ne renomme pas le fichier ; une mise à jour de la collection qui renommerait un fichier demandera une table de correspondance (ne jamais supprimer un identifiant déjà utilisable).
 - **Format inchangé (v20)** : aucun champ nouveau ; le passage en v21 (validé par l'utilisateur) est réservé aux caractéristiques et composants des symboles posés (phase suivante).
 
+## 8 décembre 2026 (nuit) — références des normes
+- **Versions sur les documents, pas dans le plan** : la version des règles est déjà enregistrée à chaque révision du dossier (`doc.revisions[].regles`) ; les versions des contrôles des schémas et des fiches sont imprimées sur le dossier PDF des schémas. Pas de nouveau champ `P.referentiels` (il serait périmé dès que les règles changent) : format inchangé (v21).
+- **Statut d'une norme** : « extrait » uniquement pour la NF C 15-100 (extrait Legrand autorisé) ; toute autre norme est « citée, texte non consulté », sans édition affirmée.
+
 ## 8 décembre 2026 (soir) — fiches des composants
 - **Composant déduit du symbole, pas enregistré** (`composantDe(d)`) : pas de champ `cmp` dans le plan ; une amélioration des règles de rattachement profite aux plans existants. Le format v21 n'ajoute que `car` (caractéristiques saisies).
 - **Rattachement des symboles QElectroTech par règles sur le nom et le rôle**, de la plus précise à la plus générale ; un symbole non reconnu n'a pas de fiche plutôt qu'une fiche approximative. Haute tension exclue (fiches de basse tension).
