@@ -82,6 +82,7 @@ node --test tests/*.test.mjs                   # suite complète (ou : npm test)
 
 - **Inutile de lancer un serveur** : chaque test démarre son propre serveur local et son navigateur Chromium sans fenêtre (`tests/outils.mjs`).
 - `calcul` et `cablage` n'ont pas besoin du navigateur (moins d'une seconde). Les autres fichiers ouvrent Chromium : quelques secondes à quelques dizaines de secondes chacun.
+- Suite complète : **272 tests, tous réussis, en 10 min 30 environ** (8 décembre 2026, sur une copie du projet sans historique Git, comme un zip, Node 22, Chromium par Playwright).
 - Les tests ne laissent aucun fichier dans le dossier.
 - Seul Chromium est testé. L'appareil principal du propriétaire est un iPad (Safari) : une fonction qui passe sous Chromium reste à essayer sur iPad.
 

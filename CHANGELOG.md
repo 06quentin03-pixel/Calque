@@ -5,6 +5,7 @@ Demande de l'utilisateur : un document pour qu'un autre développeur (copie reç
 - `GUIDE_DEVELOPPEUR.md` : outils à installer (Node, Playwright + Chromium), ouverture du projet (Git local conseillé), ce que Claude Code lit dans `CLAUDE.md` (règles de fond / consignes propres au propriétaire, consigne de départ), commandes des tests et quel test pour quelle modification, ouverture de l'application, règles techniques, comment rendre le travail.
 - Lien depuis `README.md` ; `CLAUDE.md` : tenir le guide à jour.
 - Vérifié sur une copie du dépôt sans historique (comme un zip) : `calcul` + `cablage` 20/20 sans navigateur, `architecture` 6/6. `npm install --no-save playwright` fonctionne ; le téléchargement de Chromium par `npx playwright install` n'a pas pu être essayé ici (réseau de l'environnement cloud).
+- Suite complète sur cette copie : **272/272 réussis** en 632 s (indiqué dans le guide).
 
 ## 2026-12-08 (soir) — Mise à jour de la documentation
 Demande de l'utilisateur : mettre à jour toute la documentation du dépôt. Aucun changement du code ni du format (v21).
