@@ -1,6 +1,7 @@
 ## 8 décembre 2026 — Bibliothèque électrique professionnelle : phase 1 (audit)
 - Rapport d'audit et proposition d'intégration : `docs/BIBLIOTHEQUE_ELECTRIQUE.md` (existant réutilisable, manques, risques, licences, architecture, migrations, plan en 9 phases).
-- Aucun code modifié : en attente de la validation de l'utilisateur.
+- Validation de l'utilisateur : architecture « comme tu veux », format v21 accepté (pas encore nécessaire), réutiliser QElectroTech, sites débloqués (le site de l'IEC refuse les connexions automatiques), aucun catalogue fabricant disponible.
+- 1 272 symboles QElectroTech intégrés à l'onglet « Schémas » (bibliothèque, favoris, recherche, simulation des bobines et contacts, modèle, plan d'exemple). Tests : `tests/qet.test.mjs` (6) ; ciblés 21/21.
 
 ## 24 novembre 2026 — Sélection au double toucher, plan allégé
 - Outil Sélection : glisser déplace le plan, toucher 2 fois (double-clic) choisit un objet ; réglage « Toucher 1 fois » pour revenir comme avant.

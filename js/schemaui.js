@@ -7,6 +7,7 @@
 import { $, EXT, P, S, clamp, saveSettings, ui } from './noyau.js';
 import { CATEGORIES, SYMBOLES, SYM_BY, boiteDe, bornesDe, dessinerSymbole } from './schemasymboles.js';
 import * as SC from './schema.js';
+import * as QQ from './schemaqet.js';
 import * as SIM from './simulation.js';
 import { commit } from './interaction.js';
 import { body, btn, btns, closeModal, h, inspHead, kv, openModal, sec, textField, toast } from './interface.js';
@@ -53,6 +54,7 @@ function peindre() {
   ctx.setTransform(dpr * v.s, 0, 0, dpr * v.s, dpr * v.ox, dpr * v.oy);
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 8; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SC.FEUILLE.W, SC.FEUILLE.H); ctx.restore();
   const S0 = sch(), app = SC.appareils(S0), eq = SC.equipotentielles(S0);
+  QQ.chargerPourSchemas(S0).then((n) => { if (n) dessiner(); }).catch(() => {});
   /* grille de 5 mm (repère de pose), discrète */
   if (v.s >= 2.2) { ctx.fillStyle = '#C9D0C9'; const z = SC.ZONE; for (let x = z.x0 + 5; x < z.x1; x += 5) for (let y = z.y0 + 5; y < z.y1; y += 5) ctx.fillRect(x - 0.12, y - 0.12, 0.24, 0.24); }
   const sim = SU.test && SU.simR ? Object.assign({}, SU.simR, { actifs: new Set(Object.keys(SU.simE.man).filter((k) => SU.simE.man[k])) }) : null;
@@ -418,21 +420,66 @@ function ouvrirBibliotheque() {
   rendreBibliotheque(); lib.hidden = false;
   const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight, tb = $('#schTools').getBoundingClientRect();
   if (vw <= 760) { lib.classList.add('sheet'); $('#scrim').hidden = false; }
-  else { lib.classList.remove('sheet'); const w = Math.min(560, vw - tb.right - 32); Object.assign(lib.style, { left: tb.right + 10 + 'px', top: tb.top + 'px', width: w + 'px', maxHeight: Math.min(vh - tb.top - 16, 680) + 'px' }); }
+  else { lib.classList.remove('sheet'); const w = Math.min(560, vw - tb.right - 32); Object.assign(lib.style, { left: tb.right + 10 + 'px', top: tb.top + 'px', width: w + 'px', maxHeight: Math.min(vh - tb.top - 16, Math.max(680, Math.round(vh * 0.82))) + 'px' }); }
+}
+/* sources de la bibliothèque : symboles de Calque, collection QElectroTech (catégories chargées à la demande), favoris */
+let libSrc = 'calque', libQcat = 'a310', libSous = null, libMax = 60;
+const favoris = () => (Array.isArray(S.favSch) ? S.favSch.filter((t) => SYM_BY.has(t)) : []);
+function basculerFavori(t) {
+  const f = favoris(), i = f.indexOf(t);
+  if (i >= 0) f.splice(i, 1); else f.unshift(t);
+  S.favSch = f.slice(0, 80); saveSettings(); rendreBibliotheque();
+}
+/* charge les dessins QElectroTech d'une liste puis redessine la bibliothèque (une fois) */
+function assurerDessins(liste) {
+  const cats = new Set(liste.filter((d) => d.qet && !QQ.dessinPret(d.t)).map((d) => d.qcat));
+  if (!cats.size) return;
+  Promise.all([...cats].map(QQ.chargerCategorie)).then(() => { if (lib && !lib.hidden) rendreBibliotheque(); })
+    .catch(() => toast('Dessins des symboles indisponibles (hors ligne avant le premier chargement ?).'));
 }
 function rendreBibliotheque() {
-  const q = libQ.trim().toLowerCase();
-  const liste = q ? SYMBOLES.filter((s) => (s.n + ' ' + s.pre + ' ' + s.t).toLowerCase().includes(q)) : SYMBOLES.filter((s) => s.cat === libCat);
-  const rech = h('input', { type: 'search', class: 'txt', placeholder: 'Chercher : contacteur, moteur, borne…', value: libQ, 'aria-label': 'Chercher un symbole' });
-  rech.addEventListener('input', () => { libQ = rech.value; rendreBibliotheque(); const r = lib.querySelector('input'); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } });
-  const carte = (s) => h('button', { type: 'button', class: 'card', 'data-sym': s.t, onclick: () => { lib.hidden = true; $('#scrim').hidden = true; setOutil('place', s.t); } }, vignette(s.t, 40), h('span', null, s.n), s.pre ? h('small', null, s.pre + '…') : null);
+  const q = libQ.trim(), qp = QQ.plier(q);
+  const fermer = () => { lib.hidden = true; $('#scrim').hidden = true; };
+  let liste, total;
+  if (q) {
+    const a = SYMBOLES.filter((s) => qp.split(/\s+/).every((m) => QQ.plier(s.n + ' ' + s.pre + ' ' + s.t).includes(m)));
+    const b = QQ.chercherQet(q, { max: 400 });
+    liste = [...a, ...b]; total = liste.length;
+  } else if (libSrc === 'fav') { liste = favoris().map((t) => SYM_BY.get(t)); total = liste.length; }
+  else if (libSrc === 'qet') { liste = QQ.symbolesDe(libQcat, libSous); total = liste.length; }
+  else { liste = SYMBOLES.filter((s) => s.cat === libCat); total = liste.length; }
+  const vus = liste.slice(0, libMax);
+  assurerDessins(vus);
+  const rech = h('input', { type: 'search', class: 'txt', placeholder: 'Chercher : contacteur, temporisé, disjoncteur moteur…', value: libQ, 'aria-label': 'Chercher un symbole' });
+  rech.addEventListener('input', () => { libQ = rech.value; libMax = 60; rendreBibliotheque(); const r = lib.querySelector('input[type=search]'); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } });
+  const fav = new Set(favoris());
+  const carte = (s) => h('div', { class: 'card-w' },
+    h('button', { type: 'button', class: 'card', 'data-sym': s.t, title: s.n, onclick: () => { fermer(); setOutil('place', s.t); } }, vignette(s.t, 40), h('span', null, s.n), s.pre ? h('small', null, s.pre + '…') : null),
+    h('button', { type: 'button', class: 'fav', 'aria-pressed': String(fav.has(s.t)), 'aria-label': fav.has(s.t) ? 'Retirer des favoris' : 'Ajouter aux favoris', onclick: () => basculerFavori(s.t) }, fav.has(s.t) ? '★' : '☆'));
+  const onglet = (id, n) => h('button', { type: 'button', class: 'tab', 'aria-pressed': String(!q && libSrc === id), onclick: () => { libSrc = id; libQ = ''; libMax = 60; rendreBibliotheque(); } }, n);
+  let filtres = null;
+  if (!q && libSrc === 'calque') filtres = h('div', { class: 'tabs dom' }, CATEGORIES.map((c) => h('button', { type: 'button', class: 'tab', 'aria-pressed': String(c.id === libCat), onclick: () => { libCat = c.id; rendreBibliotheque(); } }, c.n)));
+  else if (!q && libSrc === 'qet') {
+    const groupes = new Map(); for (const c of QQ.QET_CATS) { if (!groupes.has(c.grp)) groupes.set(c.grp, []); groupes.get(c.grp).push(c); }
+    const sel = h('select', { class: 'txt', 'aria-label': 'Catégorie QElectroTech' }, [...groupes].map(([g, cs]) => h('optgroup', { label: g }, cs.map((c) => h('option', { value: c.id, selected: c.id === libQcat }, `${c.n} (${QQ.symbolesDe(c.id).length})`)))));
+    sel.addEventListener('change', () => { libQcat = sel.value; libSous = null; libMax = 60; rendreBibliotheque(); });
+    const subs = Object.keys((QQ.QET_CAT_BY.get(libQcat) || {}).subs || {}).filter((k) => QQ.symbolesDe(libQcat, k).length);
+    filtres = h('div', { class: 'qet-filtres' }, sel, subs.length > 1 ? h('div', { class: 'chips' }, [h('button', { type: 'button', class: 'chip', 'aria-pressed': String(libSous == null), onclick: () => { libSous = null; libMax = 60; rendreBibliotheque(); } }, 'Tout'),
+      ...subs.map((k) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(libSous === k), onclick: () => { libSous = k; libMax = 60; rendreBibliotheque(); } }, QQ.nomSousCategorie(libQcat, k)))]) : null);
+  }
+  const note = libSrc === 'qet' || (q && vus.some((d) => d.qet))
+    ? 'Symboles de la collection QElectroTech (© ses auteurs, licence CC BY 3.0), convertis par Calque : millimètres, bornes sur la grille de 5 mm. Bobines et contacts gardent leurs renvois croisés.'
+    : 'Symboles inspirés de la CEI 60617, dessinés par Calque (représentation simplifiée). Le repère est donné automatiquement ; un contact prend le repère de la dernière bobine posée.';
   lib.replaceChildren(...[
-    h('div', { class: 'pop-head' }, h('h2', null, 'Symboles'), h('button', { type: 'button', class: 'btn sm', onclick: () => { lib.hidden = true; $('#scrim').hidden = true; } }, 'Fermer')),
+    h('div', { class: 'pop-head' }, h('h2', null, 'Symboles'), h('button', { type: 'button', class: 'btn sm', onclick: fermer }, 'Fermer')),
     h('div', { class: 'cat-search' }, rech),
-    h('div', { class: 'tabs dom' }, CATEGORIES.map((c) => h('button', { type: 'button', class: 'tab', 'aria-pressed': String(!q && c.id === libCat), onclick: () => { libCat = c.id; libQ = ''; rendreBibliotheque(); } }, c.n))),
-    SU.recents.length && !q ? h('div', { class: 'tabs subs' }, h('span', { class: 'note', style: 'align-self:center' }, 'Récents :'), SU.recents.map((t) => h('button', { type: 'button', class: 'tab', onclick: () => { lib.hidden = true; setOutil('place', t); } }, SYM_BY.get(t).n))) : null,
-    h('div', { class: 'grid-cat' }, liste.map(carte)),
-    h('p', { class: 'note', style: 'padding:0 14px 12px' }, 'Symboles inspirés de la CEI 60617, dessinés par Calque (représentation simplifiée). Le repère est donné automatiquement ; un contact prend le repère de la dernière bobine posée.')].filter(Boolean));
+    h('div', { class: 'tabs src' }, onglet('calque', `Calque (${SYMBOLES.length})`), onglet('qet', `QElectroTech (${QQ.QET.length})`), onglet('fav', `★ Favoris (${fav.size})`)),
+    filtres,
+    SU.recents.length && !q ? h('div', { class: 'tabs subs' }, h('span', { class: 'note', style: 'align-self:center' }, 'Récents :'), SU.recents.filter((t) => SYM_BY.has(t)).map((t) => h('button', { type: 'button', class: 'tab', onclick: () => { lib.hidden = true; setOutil('place', t); } }, SYM_BY.get(t).n))) : null,
+    q ? h('p', { class: 'note', style: 'padding:0 14px' }, total ? `${total} symbole${total > 1 ? 's' : ''} trouvé${total > 1 ? 's' : ''}.` : 'Aucun symbole trouvé. Essayez un autre mot (contact, bobine, moteur…).') : null,
+    libSrc === 'fav' && !q && !total ? h('p', { class: 'note', style: 'padding:0 14px' }, 'Aucun favori : touchez ☆ sur un symbole pour le retrouver ici.') : null,
+    h('div', { class: 'grid-cat' }, [...vus.map(carte), total > vus.length ? h('button', { type: 'button', class: 'card card-add', onclick: () => { libMax += 60; rendreBibliotheque(); } }, h('span', { class: 'plus' }, '+'), h('span', null, `Afficher plus (${total - vus.length})`)) : null].filter(Boolean)),
+    h('p', { class: 'note', style: 'padding:0 14px 12px' }, note)].filter(Boolean));
 }
 document.addEventListener('pointerdown', (e) => { if (lib && !lib.hidden && !lib.contains(e.target) && !e.target.closest('[data-stool="sym"], #schHint')) { lib.hidden = true; } }, true);
 
@@ -504,6 +551,7 @@ function symInsp(s) {
   if (d.role === 'bobine' && s.rep) { const a = app.get(s.rep); parts.push(sec('Contacts de cet appareil', a && a.contacts.length ? h('div', { class: 'list' }, a.contacts.map((e) => h('button', { type: 'button', class: 'li', style: 'width:100%;border:0;background:transparent;text-align:left', onclick: () => allerFolio(e.fi, e.s.id) }, h('span', null, `${e.d.type === 'P' ? 'Puissance' : (e.num || []).join('-') + ' ' + e.d.type}`), h('span', { class: 'v' }, e.pos)))) : h('p', { class: 'note' }, 'Aucun contact : posez un contact et donnez-lui le repère ' + s.rep + '.'))); }
   if (d.role === 'contact' && s.rep) { const a = app.get(s.rep), b = a && (a.bobines[0] || a.autres[0]); parts.push(sec('Appareil', b ? btns(btn(`${b.d.n} ${s.rep} : ${b.pos}`, () => allerFolio(b.fi, b.s.id), 'sm')) : h('p', { class: 'note', style: 'color:var(--bad)' }, `Aucune bobine ${s.rep} : renvoi impossible.`))); }
   parts.push(sec('Orientation', btns(btn('Tourner 90°', () => tourner(90), 'sm'), btn('Miroir', miroir, 'sm'))));
+  if (d.qet) parts.push(h('p', { class: 'note' }, QQ.attribution(d)));
   parts.push(sec(null, btns(btn('Dupliquer', dupliquerSel, 'sm'), btn('Supprimer', supprimerSel, 'sm danger'))));
   return [inspHead(`${d.n}${s.rep ? ' · ' + s.rep : ''}`, `Folio ${SU.fi + 1}, colonne ${SC.colonne(s.x)} (${pos})`), body(...parts)];
 }
@@ -583,6 +631,7 @@ function dessinerListe(c, pg) {
   }
 }
 async function dossierPdf() {
+  await QQ.chargerPourSchemas(sch());
   const S0 = sch(), listes = pagesListes(S0);
   const tout = { folios: [...S0.folios, ...listes.map((l) => ({ id: 'liste', titre: l.titre, type: 'libre', syms: [], fils: [], textes: [] }))] };
   const app = SC.appareils(S0), eq = SC.equipotentielles(S0), ca = cartouche();
@@ -615,6 +664,7 @@ function ouvrirExport() {
   const prepare = async (fmt) => {
     zone.replaceChildren(h('span', { class: 'note' }, 'Préparation…'));
     try {
+      await QQ.chargerPourSchemas(sch());
       if (fmt === 'pdf') { const r = await dossierPdf(); fichier.f = new File([r.blob], base + '.pdf', { type: 'application/pdf' }); }
       else if (fmt === 'svg') fichier.f = new File([svgFolio(fi)], `${base}-folio${fi + 1}.svg`, { type: 'image/svg+xml' });
       else fichier.f = new File([dxfOctets(dxfFolio(fi))], `${base}-folio${fi + 1}.dxf`, { type: 'application/dxf' });

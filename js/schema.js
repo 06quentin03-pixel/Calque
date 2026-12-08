@@ -7,6 +7,7 @@
    - nomenclature, borniers, liste des fils (de borne à borne) ;
    - point de départ créé depuis le tableau électrique du plan, modèles de schémas usuels.
    Unités : millimètres sur une feuille A3 paysage (420 × 297). */
+import './schemaqet.js';
 import { SYM_BY, boiteDe, bornesDe, dessinerSymbole } from './schemasymboles.js';
 
 /* ---------------- feuille (folio) ---------------- */
@@ -325,6 +326,21 @@ const MODELES = [
       S('vv', 60, 80, { rot: 180, rep: 'S1' }); W([55, 90], [55, 120]); W([65, 90], [65, 120]);
       S('vv', 60, 130, { rep: 'S2' }); W([60, 140], [60, 150]);
       S('lampe', 60, 160, { rep: 'E1', des: 'Éclairage' }); W([60, 170], [60, 180]); S('pot', 60, 180, { rot: POT_B, num: 'N' });
+    } },
+  { id: 'relais_qet', n: 'Relais auxiliaire (symboles QElectroTech)', type: 'developpe', d: 'Un bouton commande un relais ; son contact allume un voyant. Bobine et contact de la collection QElectroTech : renvoi croisé et mode « Tester » comme pour les symboles de Calque.',
+    faire(f) {
+      const { S, W, TX } = constructeur(f);
+      const BOB = 'qet:10_allpole/310_relays_contactors_contacts/01_coils/bobine3', CT = 'qet:10_allpole/310_relays_contactors_contacts/02_contacts_cross_referencing/01_auxiliary_contacts/con_simple';
+      TX('COMMANDE', 60, 24, { taille: 3.5, gras: true }); TX('SIGNALISATION', 120, 24, { taille: 3.5, gras: true });
+      TX('Bobine KA1 et contact KA1 : collection QElectroTech (CC BY 3.0)', 20, 160, { taille: 2.5, align: 'left' });
+      S('pot', 60, 35, { rot: POT_H, num: 'L' }); W([60, 35], [60, 45]);
+      S('bp_no', 60, 55, { rep: 'S1', des: 'Commande' }); W([60, 65], [60, 80]);
+      S(BOB, 60, 90, { rep: 'KA1', des: 'Relais auxiliaire' }); W([60, 100], [60, 115]);
+      S('pot', 60, 115, { rot: POT_B, num: 'N' });
+      S('pot', 120, 35, { rot: POT_H, num: 'L' }); W([120, 35], [120, 70]);
+      S(CT, 120, 80, { rep: 'KA1' }); W([120, 90], [120, 100]);
+      S('voyant', 120, 110, { rep: 'H1', des: 'Relais enclenché' }); W([120, 120], [120, 130]);
+      S('pot', 120, 130, { rot: POT_B, num: 'N' });
     } },
 ];
 function appliquerModele(sch, mid) {

@@ -72,6 +72,13 @@
 .sch-lib { display: flex; flex-direction: column; min-height: 0; }
 .sch-lib .grid-cat { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .sch-lib .card { min-height: 112px; }
+.sch-lib .card-w { position: relative; display: flex; min-width: 0; }
+.sch-lib .card-w > .card { flex: 1; min-width: 0; }
+.sch-lib .card-w > .card span { overflow-wrap: anywhere; }
+.sch-lib .fav { position: absolute; top: 1px; right: 1px; width: 32px; height: 32px; border: 0; background: none; font-size: 17px; line-height: 1; color: var(--ink-3); cursor: pointer; }
+.sch-lib .fav[aria-pressed="true"] { color: var(--accent); }
+.sch-lib .qet-filtres { display: flex; flex-direction: column; gap: 6px; padding: 2px 12px 6px; }
+.sch-lib .qet-filtres .chips { max-height: 92px; overflow-y: auto; }
 .sch-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .sch-tab th, .sch-tab td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .sch-tab th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); }

@@ -1,5 +1,16 @@
 # CHANGELOG — historique des modifications
 
+## 2026-12-08 — Bibliothèque électrique : audit et symboles QElectroTech
+Branche `claude/calque-electrical-library-ngjkbr`, partie de `main`. Demande de l'utilisateur : bibliothèque électrique professionnelle ; réutiliser ce qui existe (QElectroTech).
+- **Audit** (phase 1) : `docs/BIBLIOTHEQUE_ELECTRIQUE.md` (existant, manques, risques, licences, architecture, plan en phases).
+- **1 272 symboles QElectroTech** dans la bibliothèque de l'onglet « Schémas » (relais, contacteurs, contacts, protections, commande et signalisation, capteurs, sources, transformateurs, variateurs, bornes, connecteurs, haute tension, installation domestique, symboles « EN 60617 »). Conversion `outils/qet2calque.mjs` : millimètres, bornes sur la grille de 5 mm, noms français, bobines et contacts reconnus (renvois croisés, numéros 13-14…), préfixes de repère. Articles de fabricants non repris.
+- **Bibliothèque** : sources « Calque », « QElectroTech », « ★ Favoris » (réglage `S.favSch`), catégories et sous-catégories, recherche commune sans accents, affichage par 60 avec « Afficher plus », dessins chargés à la demande (catégorie par catégorie), gardés hors ligne (`sw.js`).
+- **Mode « Tester »** : bobines et contacts QElectroTech simulés ; les autres symboles de la collection sont signalés « non simulés ».
+- **Modèle** « Relais auxiliaire (symboles QElectroTech) », ajouté au plan d'exemple.
+- **Licence** : `THIRD_PARTY_LICENSES.md` (CC BY 3.0, attribution, modifications) ; mention dans la bibliothèque et le panneau de chaque symbole.
+- Format des plans inchangé (v20) : un symbole est identifié par `qet:<chemin>` dans `P.schemas` ; aucun nouveau champ.
+- Tests : `tests/qet.test.mjs` (6 tests, dont l'empreinte des 48 symboles de Calque) ; `schemas`, `exemple`, `architecture` : 21/21.
+
 ## 2026-11-24 — Sélection au double toucher, plan allégé pour les gros plans
 Branche `claude/epic-darwin-7h2k3r`, partie de `main`. Demandes de l'utilisateur : que l'outil Sélection serve surtout à naviguer, sur PC comme sur iPad, et qu'il faille toucher deux fois un objet pour le choisir ; qu'un gros plan comme celui d'exemple soit beaucoup plus lisible.
 - **Toucher 2 fois pour choisir** (`TOOLS.select`, `interaction.js`, réglage `S.selection` = `'double'` par défaut) : avec l'outil Sélection, glisser déplace toujours le plan, même en partant d'un objet ; un seul toucher (ou clic) sur un objet l'entoure un instant sans le choisir ; deux touchers rapprochés (double-clic à la souris, délai 450 ms) le choisissent. Une fois choisi, l'objet se glisse comme avant, ses poignées marchent comme avant ; toucher le vide ou le fond d'une pièce le libère. Les cotes des murs s'ouvrent aussi au double toucher. Une astuce s'affiche les 3 premières fois (`S.astuceSel`). Curseur « main » sur un objet non choisi à la souris. Le clic droit (menu) et l'outil Groupe ne changent pas.

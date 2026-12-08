@@ -595,7 +595,7 @@ function boitesExemple() {
 }
 function schemasExemple() {
   const sch = schemasDe(P);
-  for (const m of ['demarrage', 'inversion', 'telerupteur', 'vaetvient']) appliquerModele(sch, m);
+  for (const m of ['demarrage', 'inversion', 'telerupteur', 'vaetvient', 'relais_qet']) appliquerModele(sch, m);
   const inst = P.install || {};
   depuisTableau(sch, P, { reperes: circNumbers(), arrivee: `Arrivée : disjoncteur de branchement ${agcpLabel(inst.kva, inst.reseau)} (${inst.kva} kVA, valeurs estimées)` });
 }

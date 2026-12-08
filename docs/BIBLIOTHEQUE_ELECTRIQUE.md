@@ -1,7 +1,7 @@
 # Bibliothèque électrique professionnelle — Phase 1 : audit et proposition d'intégration
 
 Date : 8 décembre 2026. Branche : `claude/calque-electrical-library-ngjkbr`.
-**Aucun code modifié.** Ce document attend la validation de l'utilisateur avant tout développement.
+Phase 1 validée par l'utilisateur le 8 décembre 2026 (voir § 10 : décisions et premier lot réalisé).
 
 ---
 
@@ -178,3 +178,26 @@ prises (2), automate (8), arrêt d'urgence (9), alarme / contrôle d'accès (10)
 3. Valider la politique de licences : aucun symbole ni fichier tiers, dessins originaux.
 4. Accès aux sources : autoriser `iec.ch`, `std.iec.ch`, `kicad.org` dans le réseau de l'environnement, et/ou fournir des extraits de normes (IEC 60204-1, 60947…) comme pour le guide Legrand.
 5. Catalogue fabricants : préférez-vous fournir vos fichiers de catalogue (CSV/XLSX) plutôt que des saisies à la main ?
+
+## 10. Décisions de l'utilisateur (8 décembre 2026) et premier lot réalisé
+1. Architecture : « comme tu veux », avec priorité à la fluidité et au confort d'utilisation → architecture du § 6 retenue.
+2. Format v21 : accepté (il sera utilisé pour les caractéristiques des symboles posés).
+3. **Réutiliser l'existant : collection QElectroTech.** Vérification de la licence (`ELEMENTS.LICENSE`) : utilisation libre dans les schémas, redistribution sous CC BY 3.0 → possible avec attribution. Fait :
+   - conversion `outils/qet2calque.mjs` (commit de la collection `661f5e9`) : **1 272 symboles** sur 9 028 fichiers ; écartés : 4 250 articles de fabricants, 607 symboles sans borne, 283 dont les bornes ne peuvent pas tomber sur la grille de 5 mm, 1 sous une autre licence ;
+   - `js/schemaqet.js` : symboles déclarés dans `SYM_BY` (même format que ceux de Calque), dessins chargés à la demande, recherche, attribution ;
+   - bibliothèque de l'onglet « Schémas » : sources Calque / QElectroTech / Favoris, catégories, recherche commune, affichage progressif ;
+   - simulation (mode « Tester ») des bobines et contacts de la collection ; les autres symboles de la collection sont signalés « non simulés » (à classer avec les fiches : boutons, voyants, lampes, protections) ;
+   - `THIRD_PARTY_LICENSES.md`, mention dans l'application, test d'empreinte des 48 symboles de Calque.
+   Les 607 symboles sans borne de la catégorie « Schémas et plans d'installation » (EN 60617-11) pourraient enrichir plus tard la bibliothèque du **plan** (implantation) : non fait.
+4. Sites débloqués dans l'environnement : la licence KiCad a pu être lue ; **le site de l'IEC refuse toujours les connexions automatiques** (erreur 403 renvoyée par leur serveur) : la base IEC 60617 reste non consultée.
+5. Aucun catalogue fabricant disponible : la phase « catalogue » se limitera à l'import des fichiers que l'utilisateur fournira plus tard ; aucune référence ne sera inventée.
+
+### Plan mis à jour
+| Phase | Contenu | État |
+|---|---|---|
+| 1 | Audit | ✅ |
+| 3 (avancée) | Symboles : collection QElectroTech | ✅ premier lot (1 272) |
+| 2 | Modèle des composants (`bibelec.js`) relié aux symboles de Calque et de QElectroTech | prochaine session |
+| 4 | Fiches (2 niveaux de lecture), classement des symboles QElectroTech pour la simulation (bouton, voyant, lampe, protection) | à faire |
+| 5 | Bornes typées, contrôles de connexion, format v21 | à faire |
+| 6 à 9 | Référentiels, calculs industriels, catalogue (import), schémas de référence | à faire |

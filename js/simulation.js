@@ -22,6 +22,10 @@ const PROTECTIONS = new Set(['disj1', 'disj2', 'disj3', 'disj4', 'disjmot', 'id2
 const CHARGES = new Set(['bobine_km', 'bobine_ka', 'bobine_kt', 'bobine_tl', 'minuterie', 'lampe', 'voyant', 'sonnerie', 'chauffage', 'moteur1', 'moteur3', 'prise', 'alim', 'transfo']);
 const IMPULSION = new Set(['bobine_tl', 'minuterie']); // contacts mémorisés
 const NON_SIMULES = new Set(['api_e4', 'api_s4', 'variateur', 'parafoudre']);
+/* symboles QElectroTech : bobine à deux bornes = récepteur ; contact simulé si ses bornes vont par paires verticales (pôles) */
+const estCharge = (x) => CHARGES.has(x.s.t) || (!!x.d.qet && x.d.role === 'bobine' && x.d.bornes.length === 2);
+const polesVerticaux = (d) => d.bornes.length >= 2 && d.bornes.length % 2 === 0 && d.bornes.every((b, i) => i % 2 || (d.bornes[i + 1].x === b.x && d.bornes[i + 1].y > b.y));
+const qetNonSimule = (d) => !!d.qet && ((d.role === 'contact' && !polesVerticaux(d)) || (!d.role && !estCharge({ s: { t: d.t }, d })));
 /* libellés des états, pour le panneau */
 const LIB_CHARGE = { bobine_km: ['enclenché', 'au repos'], bobine_ka: ['enclenché', 'au repos'], bobine_kt: ['enclenché', 'au repos'], bobine_tl: ['bobine alimentée', 'bobine au repos'],
   minuterie: ['bobine alimentée', 'bobine au repos'], lampe: ['allumée', 'éteinte'], voyant: ['allumé', 'éteint'], sonnerie: ['sonne', 'silencieuse'], chauffage: ['chauffe', 'arrêté'],
@@ -103,6 +107,7 @@ function liaisons(s, d, ctx) {
   if (t === 'detecteur') { if (man[s.id]) paires.push([0, 2]); return paires; } // sortie S reliée au + quand il détecte
   if (t === 'relth3' || t === 'compteur') { poles(); return paires; }
   if (d.role === 'contact') {
+    if (d.qet && !polesVerticaux(d)) return paires;
     const ferme = contactFerme(s, d, ctx);
     if (ferme) poles();
     return paires;
@@ -137,7 +142,7 @@ function tour(sch, eq, ctx, alimOn) {
   /* récepteurs */
   const on = new Map();
   for (const x of ctx.syms) {
-    if (!CHARGES.has(x.s.t)) continue;
+    if (!estCharge(x)) continue;
     let marche;
     if (x.s.t === 'moteur3') { const a = tk(x.s, 0), b = tk(x.s, 1), c = tk(x.s, 2); marche = tension(a, b) && tension(b, c) && tension(a, c); }
     else if (x.s.t === 'alim' || x.s.t === 'transfo') marche = tension(tk(x.s, 0), tk(x.s, 1));
@@ -199,7 +204,7 @@ function simuler(sch, etat) {
     else if (x.s.t === 'detecteur') contacts.set(x.s.id, { ferme: !!etat.man[x.s.id] });
     else if (x.s.t === 'relth3') contacts.set(x.s.id, { declenche: !!(x.s.rep && etat.man['F:' + x.s.rep]) });
   }
-  const charges = syms.filter((x) => CHARGES.has(x.s.t)).map((x) => {
+  const charges = syms.filter(estCharge).map((x) => {
     const on = !!R.on.get(x.s.id), l = LIB_CHARGE[x.s.t] || ['en marche', 'arrêté'];
     let lib = on ? l[0] : l[1];
     if (IMPULSION.has(x.s.t) && x.s.rep) lib += mem[x.s.rep] ? ' · contacts au travail' : ' · contacts au repos';
@@ -212,7 +217,7 @@ function simuler(sch, etat) {
   const sansBobine = new Set(); for (const x of syms) if (x.d.role === 'contact' && x.s.rep && x.d.t !== 'contact_th' && !typeApp.has(x.s.rep)) sansBobine.add(x.s.rep);
   if (sansBobine.size) alertes.push({ niveau: 'avertissement', msg: `Contact${sansBobine.size > 1 ? 's' : ''} sans bobine (${[...sansBobine].join(', ')}) : toujours au repos.` });
   if (syms.some((x) => x.s.t === 'bobine_kt' || x.s.t === 'contact_tno' || x.s.t === 'contact_tnf')) alertes.push({ niveau: 'info', msg: 'Relais temporisés : la temporisation n’est pas simulée, les contacts changent tout de suite.' });
-  const ns = [...new Set(syms.filter((x) => NON_SIMULES.has(x.s.t)).map((x) => x.d.n))];
+  const ns = [...new Set(syms.filter((x) => NON_SIMULES.has(x.s.t) || qetNonSimule(x.d)).map((x) => x.d.n))];
   if (ns.length) alertes.push({ niveau: 'info', msg: `Non simulé : ${ns.join(', ')}.` });
   if (!eq.nets.some((n) => n.membres.some((m) => m.sym.t === 'pot' && sourceDe(m.sym.num)))) alertes.push({ niveau: 'avertissement', msg: 'Aucune source : posez des étiquettes de potentiel (L, N, L1, 24V…) en haut et en bas du schéma.' });
   return { parFil, parNet, charges, travail: new Set([...bob].filter((r) => typeApp.get(r) !== 'impulsion').concat(Object.keys(mem).filter((r) => mem[r]))), contacts, alertes,

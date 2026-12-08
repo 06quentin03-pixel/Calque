@@ -1,28 +1,39 @@
 # NEXT_SESSION — prompt et instructions pour la prochaine session
 
-Mise à jour : 24 novembre 2026 (sélection au double toucher, plan allégé, branche `claude/epic-darwin-7h2k3r`) ; avant : 23 novembre 2026 (confort sur ordinateur, branche `claude/awesome-dirac-wyg7fq`) ; avant : 17 novembre 2026 (murs inclinés, toits et panneaux solaires, terrasses, piscine, chauffe-eau, KNX, ossature bois, branche `claude/jolly-heisenberg-lrjp4n`) ; avant : 16 novembre 2026 soir (descente dans les murs, note de calcul du chauffage, branche `claude/dazzling-babbage-7wt87f`) ; avant : câbles à tirer et boîtes de dérivation (fusionnés dans `main`) ; avant : électroménager intégré, branche `claude/sharp-thompson-n0tvun`.
+Mise à jour : 8 décembre 2026 (bibliothèque électrique : audit et symboles QElectroTech, branche `claude/calque-electrical-library-ngjkbr`) ; avant : 24 novembre 2026 (sélection au double toucher, plan allégé, branche `claude/epic-darwin-7h2k3r`).
 
 Copiez le bloc ci-dessous au début d'une nouvelle session Claude Code.
 
 ---
 
 ```
-Projet Calque (dépôt 06quentin03-pixel/Calque), suite du module « Plans électriques ».
+Projet Calque (dépôt 06quentin03-pixel/Calque), suite de la bibliothèque électrique professionnelle.
 Travaille sur la branche de développement indiquée par la session (git fetch, puis checkout). Ne modifie jamais main
 toi-même : c'est moi qui fusionne.
 
 Avant toute modification :
 1. Lis CLAUDE.md, PROJECT_STATE.md, TECHNICAL_DECISIONS.md, NEXT_SESSION.md, ROADMAP.md, PROGRESS.md, CHANGELOG.md,
-   docs/ARCHITECTURE.md et docs/MODULE_ELECTRIQUE.md, et respecte toutes les règles de CLAUDE.md.
-2. Lance node --test tests/*.test.mjs : tout doit réussir (247/247 le 23 novembre 2026).
-3. Demande-moi le résultat de mes essais sur l'iPad (liste ci-dessous) et corrige d'abord ce qui ne va pas.
-   Demande-moi aussi de copier le Journal des erreurs (Menu › Journal des erreurs) s'il contient des incidents.
-
-Ensuite, continue avec les pistes du ROADMAP (section « Module Plans électriques »), une à la fois, testée, avec le plan
-d'exemple complété. Explique-moi tout simplement, en français : je débute sur GitHub et j'utilise un iPad.
+   docs/ARCHITECTURE.md, docs/BIBLIOTHEQUE_ELECTRIQUE.md et THIRD_PARTY_LICENSES.md, et respecte toutes les règles de CLAUDE.md.
+2. Demande-moi le résultat de mes essais sur l'iPad (liste ci-dessous) et corrige d'abord ce qui ne va pas.
+3. Continue le plan de docs/BIBLIOTHEQUE_ELECTRIQUE.md (§ 10) : modèle des composants et fiches, classement des symboles
+   QElectroTech pour le mode « Tester », bornes typées et contrôles (format v21), une étape à la fois, testée, avec le plan
+   d'exemple complété. Explique-moi tout simplement, en français : je débute sur GitHub et j'utilise un iPad.
 ```
 
 ---
+
+## Essais du 8 décembre 2026 : symboles QElectroTech
+Pour l'essayer : fusionner la branche dans `main` (github.com › Pull requests › New pull request › base `main`, compare
+`claude/calque-electrical-library-ngjkbr` › Create pull request › Merge pull request). Le format des plans ne change pas (v20).
+1. Menu › Ouvrir le plan d'exemple › onglet Schémas : le dernier folio « Relais auxiliaire (symboles QElectroTech) » s'affiche.
+2. « Tester » : toucher le bouton S1 → la bobine KA1 et le voyant H1 s'allument.
+3. Outil Symboles › « QElectroTech » : changer de catégorie, toucher une sous-catégorie, « Afficher plus ».
+4. Chercher « temporisé » (avec ou sans accent) : symboles de Calque et de QElectroTech mélangés.
+5. Toucher ☆ sur un symbole : il apparaît dans « ★ Favoris », même après avoir fermé l'application.
+6. Poser une bobine puis un contact QElectroTech : le contact prend le repère de la bobine ; le panneau montre la mention
+   « collection QElectroTech, licence CC BY 3.0 ».
+7. Exporter le folio en PDF : les symboles QElectroTech sont bien dessinés.
+8. Hors ligne (mode Avion) après une première ouverture : la bibliothèque QElectroTech fonctionne.
 
 ## Pour essayer la branche sur l'iPad
 La version publiée (GitHub Pages) est celle de `main`. Pour essayer le module dans l'appli de tous les jours, il faut

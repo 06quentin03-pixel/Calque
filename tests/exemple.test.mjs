@@ -186,8 +186,8 @@ test('plan d’exemple : module « Plans électriques » (calques, vue enregistr
   assert.deepEqual(pa.modes, ['couche', 'goulotte', 'libre', 'libre']); assert.equal(pa.dessus, 'chauffe');
   /* onglet « Schémas » : modèles et distribution importée du tableau, sans erreur de schéma */
   const sc = await page.evaluate(async () => { const N = await import('./js/noyau.js'), S = await import('./js/schema.js'); const s = N.P.schemas;
-    return { n: s.folios.length, types: [...new Set(s.folios.map((f) => f.type))].sort(), err: S.controlesSchema(s).filter((x) => x.niveau === 'erreur').length, nom: S.nomenclature(s).lignes.length, bor: S.borniers(s).map((b) => b.rep), disj: s.folios.filter((f) => f.type === 'distribution').reduce((t, f) => t + f.syms.filter((y) => y.t === 'disj2').length, 0), circ: N.P.circuits.length }; });
-  assert.ok(sc.n >= 5); assert.deepEqual(sc.types, ['developpe', 'distribution', 'principe']);
+    return { n: s.folios.length, types: [...new Set(s.folios.map((f) => f.type))].sort(), err: S.controlesSchema(s).filter((x) => x.niveau === 'erreur').length, nom: S.nomenclature(s).lignes.length, bor: S.borniers(s).map((b) => b.rep), disj: s.folios.filter((f) => f.type === 'distribution').reduce((t, f) => t + f.syms.filter((y) => y.t === 'disj2').length, 0), circ: N.P.circuits.length, qet: s.folios.some((f) => f.syms.some((y) => y.t.startsWith('qet:') && y.rep === 'KA1')) }; });
+  assert.ok(sc.n >= 6); assert.ok(sc.qet, 'symboles QElectroTech (bobine et contact KA1)'); assert.deepEqual(sc.types, ['developpe', 'distribution', 'principe']);
   assert.equal(sc.err, 0); assert.ok(sc.nom >= 15); assert.ok(sc.bor.includes('X1')); assert.equal(sc.disj, sc.circ); assert.notEqual(r.global, 'conforme', 'jamais de conformité globale');
   assert.deepEqual(errors, []);
   await ctx.close();
