@@ -1,5 +1,14 @@
 # CHANGELOG — historique des modifications
 
+## 2026-12-08 (soir) — Fiches des composants (format v21)
+- **Fiches** de 39 composants génériques (disjoncteur, différentiel, contacteur, relais thermique, bouton-poussoir, arrêt d'urgence, détecteur, moteur, transformateur, automate, bornes…) : `js/bibelec.js` (sans écran) et `js/bibelecfiches.js` (textes, chargés à la demande). Deux niveaux de lecture : **Simple** (à quoi ça sert, comment ça marche, comportement en mode « Tester ») et **Détaillée** (principe, raccordement, points de vigilance, caractéristiques à relever, références de normes citées pour information, texte non consulté).
+- Chaque symbole de Calque et environ 600 symboles QElectroTech sont rattachés à leur fiche (rôle et nom) ; les symboles de haute tension et ceux qu'aucune règle ne reconnaît n'en ont pas (rien n'est deviné).
+- Bibliothèque : bouton ⓘ sur chaque symbole qui a une fiche, avec « Poser ce symbole ».
+- Panneau d'un symbole posé : « Fiche du composant » et **caractéristiques saisies** (calibre, courbe, tension de bobine…), marquées « saisie » ; Calque ne propose aucune valeur. Reprises dans la nomenclature (écran et PDF, colonne « Caractéristiques »).
+- **Format v21** : `car` sur les symboles des schémas ; migration `MIGRATIONS[20]` (rien n'est deviné, valeurs invalides retirées), copie de sécurité automatique.
+- Plan d'exemple : caractéristiques d'exemple (« saisie », origine « valeur d'exemple ») sur le disjoncteur et la bobine du folio « Relais auxiliaire ».
+- Tests : `tests/bibelec.test.mjs` (4 tests), `exemple`, `documents` (format 21) ; suite complète (format des plans modifié).
+
 ## 2026-12-08 (suite) — Bibliothèque unique, mode « Tester » pour les symboles QElectroTech
 Demande de l'utilisateur : une seule bibliothèque (symboles de Calque et de QElectroTech rassemblés), garder les favoris, ajouter le mode « Tester ».
 - **Bibliothèque unique** (`js/schemabiblio.js`, sans écran) : 14 familles communes (protection, commande, relais et contacts, signalisation, moteurs et récepteurs, capteurs, mesure, sources, variateurs, automates et électronique, bâtiment, bornes et renvois, haute tension, symboles généraux) ; chaque symbole dans une seule famille, ceux de Calque en premier ; sous-familles en pastilles ; menu des familles avec « ★ Favoris » ; recherche commune. Plus d'onglets par source.

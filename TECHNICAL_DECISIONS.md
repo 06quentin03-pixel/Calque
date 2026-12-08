@@ -35,3 +35,10 @@
 - **Symboles dont les bornes ne tombent pas sur la grille de 5 mm écartés** (283), ainsi que les symboles sans borne (607) : des fils d'équerre propres comptent plus que le nombre de symboles. Les articles de fabricants (4 250) ne sont pas repris : ce ne sont pas des symboles génériques et ils ne doivent pas être confondus avec des données de fabricant vérifiées.
 - **Identifiant** `qet:<chemin du fichier dans la collection>` : stable tant que la collection ne renomme pas le fichier ; une mise à jour de la collection qui renommerait un fichier demandera une table de correspondance (ne jamais supprimer un identifiant déjà utilisable).
 - **Format inchangé (v20)** : aucun champ nouveau ; le passage en v21 (validé par l'utilisateur) est réservé aux caractéristiques et composants des symboles posés (phase suivante).
+
+## 8 décembre 2026 (soir) — fiches des composants
+- **Composant déduit du symbole, pas enregistré** (`composantDe(d)`) : pas de champ `cmp` dans le plan ; une amélioration des règles de rattachement profite aux plans existants. Le format v21 n'ajoute que `car` (caractéristiques saisies).
+- **Rattachement des symboles QElectroTech par règles sur le nom et le rôle**, de la plus précise à la plus générale ; un symbole non reconnu n'a pas de fiche plutôt qu'une fiche approximative. Haute tension exclue (fiches de basse tension).
+- **Aucune valeur proposée** : les caractéristiques sont des champs vides à remplir d'après la plaque de l'appareil ; seules les listes de choix qui découlent de la définition de l'appareil (courbe B/C/D, type AC/A/F/B, classe gG/aM…) sont proposées.
+- **Normes citées pour information** : le texte des normes n'a pas été consulté ; la fiche le dit et n'en tire aucune conformité.
+- **Textes chargés à la demande** (`import()` de `bibelecfiches.js`) : la page ne charge que la liste des composants et des caractéristiques (nécessaire à la nomenclature et au nettoyage du format).

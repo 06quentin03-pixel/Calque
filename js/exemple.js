@@ -596,6 +596,13 @@ function boitesExemple() {
 function schemasExemple() {
   const sch = schemasDe(P);
   for (const m of ['demarrage', 'inversion', 'telerupteur', 'vaetvient', 'relais_qet']) appliquerModele(sch, m);
+  /* fiches des composants (8 décembre 2026) : caractéristiques SAISIES d'exemple sur le disjoncteur et la bobine du folio
+     « Relais auxiliaire » (valeurs d'exemple, pas celles d'un produit) ; visibles dans le panneau et la nomenclature */
+  const fq = sch.folios[sch.folios.length - 1], ex = (v) => ({ v, st: 'saisie', src: 'valeur d’exemple' });
+  for (const s of fq.syms) {
+    if (/\/disjonct_m_1f$/.test(s.t)) s.car = { in: ex(2), courbe: ex('C'), poles: ex('1P+N') };
+    if (/\/bobine3$/.test(s.t)) s.car = { uc: ex(230), nat: ex('alternatif (~)') };
+  }
   const inst = P.install || {};
   depuisTableau(sch, P, { reperes: circNumbers(), arrivee: `Arrivée : disjoncteur de branchement ${agcpLabel(inst.kva, inst.reseau)} (${inst.kva} kVA, valeurs estimées)` });
 }

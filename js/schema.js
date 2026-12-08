@@ -8,6 +8,7 @@
    - point de départ créé depuis le tableau électrique du plan, modèles de schémas usuels.
    Unités : millimètres sur une feuille A3 paysage (420 × 297). */
 import './schemaqet.js';
+import { nettoyerCar, texteCar } from './bibelec.js';
 import { SYM_BY, boiteDe, bornesDe, dessinerSymbole } from './schemasymboles.js';
 
 /* ---------------- feuille (folio) ---------------- */
@@ -150,6 +151,8 @@ function nomenclature(sch) {
     const p = a.principal; if (!p) continue;
     const des = (a.bobines[0] || a.autres[0] || a.contacts[0]).s.des || '';
     const ref = [...a.bobines, ...a.autres, ...a.contacts].map((e) => e.s.ref).find(Boolean) || '';
+    /* caractéristiques saisies (bibelec.js) : celles du premier élément de l'appareil qui en porte */
+    const car = [...a.bobines, ...a.autres, ...a.contacts].map((e) => texteCar(e.d, e.s.car)).find(Boolean) || '';
     const aux = a.contacts.filter((e) => e.d.type !== 'P');
     const comp = [];
     if (a.bobines.length) comp.push(a.bobines[0].d.n);
@@ -157,7 +160,7 @@ function nomenclature(sch) {
     const pp = a.contacts.filter((e) => e.d.type === 'P'); if (pp.length) comp.push(`${pp.reduce((s, e) => s + (e.d.pp || 1), 0)} pôles de puissance`);
     if (aux.length) comp.push(`${aux.filter((e) => e.d.type === 'NO').length} NO + ${aux.filter((e) => e.d.type === 'NF').length} NF`);
     const orphelin = !a.bobines.length && !a.autres.length; // contacts sans appareil dessiné
-    lignes.push({ rep: a.rep, appareil: a.bobines.length ? a.bobines[0].d.n.replace(/^Bobine de /, '').replace(/^\w/, (x) => x.toUpperCase()) : p.d.n, des, ref, composition: comp.join(', '),
+    lignes.push({ rep: a.rep, appareil: a.bobines.length ? a.bobines[0].d.n.replace(/^Bobine de /, '').replace(/^\w/, (x) => x.toUpperCase()) : p.d.n, des, ref, car, composition: comp.join(', '),
       positions: [...new Set([...a.bobines, ...a.autres, ...a.contacts].map((e) => e.pos))], orphelin });
   }
   /* quantités par type d'appareil */
@@ -546,6 +549,7 @@ function nettoyerSchemas(s) {
       if (x.mir === true) y.mir = true;
       for (const k of ['rep', 'num', 'ref']) if (txt(x[k], 30)) y[k] = txt(x[k], 30);
       if (txt(x.des, 120)) y.des = txt(x.des, 120);
+      const car = nettoyerCar(x.car); if (car) y.car = car;
       g.syms.push(y);
     }
     for (const w of Array.isArray(f.fils) ? f.fils : []) {

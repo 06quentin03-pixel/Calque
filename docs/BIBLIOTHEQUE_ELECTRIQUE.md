@@ -198,7 +198,7 @@ prises (2), automate (8), arrêt d'urgence (9), alarme / contrôle d'accès (10)
 | 1 | Audit | ✅ |
 | 3 (avancée) | Symboles : collection QElectroTech | ✅ premier lot (1 272) |
 | 3 bis | Bibliothèque unique (familles communes), mode « Tester » des symboles QElectroTech (~280) | ✅ 8 décembre 2026 |
-| 2 | Modèle des composants (`bibelec.js`) relié aux symboles de Calque et de QElectroTech | prochaine session |
-| 4 | Fiches (2 niveaux de lecture), classement des symboles QElectroTech pour la simulation (bouton, voyant, lampe, protection) | à faire |
+| 2 + 4 | Modèle des composants (`bibelec.js`) relié aux symboles de Calque et de QElectroTech ; 39 fiches (simple / détaillée) ; caractéristiques saisies `syms[].car` (format v21) | ✅ 8 décembre 2026 |
+| 4 (suite) | Fiches plus nombreuses (électronique, appareils du bâtiment), comparaison, variantes | à faire |
 | 5 | Bornes typées, contrôles de connexion, format v21 | à faire |
 | 6 à 9 | Référentiels, calculs industriels, catalogue (import), schémas de référence | à faire |

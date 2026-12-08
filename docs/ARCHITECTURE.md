@@ -99,6 +99,8 @@ Mise à jour : 9 novembre 2026 (export DXF, quantitatif et chiffrage).
 | `svgexport.js` | Contexte SVG (hérite de `PdfCtx`) pour l'export vectoriel du plan | oui |
 | `schemasymboles.js` | Symboles des schémas électriques (inspirés de la CEI 60617) : bornes, boîte, rôle (bobine, contact, borne, potentiel, renvoi), préfixe de repère, dessin en mm ; rotation et miroir | oui |
 | `schemaqet.js` | Symboles de la collection QElectroTech (CC BY 3.0) : déclarés dans `SYM_BY` au chargement (catalogue `qetindex.js`), dessins `qet/<catégorie>.js` chargés à la demande, recherche, attribution | oui |
+| `bibelec.js` | Composants de la bibliothèque électrique : fiches, rattachement des symboles, caractéristiques à relever et saisies (`s.car`, v21), texte court pour la nomenclature | oui |
+| `bibelecfiches.js` | Textes des fiches des composants (simple / détaillée), chargés à la demande | oui |
 | `schemabiblio.js` | Bibliothèque unique des symboles de schéma : familles communes à Calque et QElectroTech, sous-familles, recherche | oui |
 | `qetindex.js`, `qet/*.js` | Fichiers **générés** par `outils/qet2calque.mjs` (ne pas modifier à la main) : catalogue et dessins des symboles QElectroTech | oui |
 | `schema.js` | Moteur des schémas : folios, équipotentielles et numéros de fils, repères, numéros de contacts, renvois croisés, nomenclature, borniers, liste des fils, contrôles, insertion dans un fil, modèles, import du tableau, dessin d'un folio, nettoyage v14 | oui |
@@ -150,7 +152,7 @@ Chaque objet a un identifiant unique `id`. Les objets dessinés sur un étage on
 
 | Champ | Contenu |
 |---|---|
-| `v` | Version du format (`PLAN_VERSION` dans `noyau.js`, actuellement 20) |
+| `v` | Version du format (`PLAN_VERSION` dans `noyau.js`, actuellement 21) |
 | `id`, `name` | Identifiant et nom du plan |
 | `levels[]` | Niveaux : `id`, `name`, `elev` (altitude du sol fini), `h` (hauteur sous plafond), `slab` (épaisseur du plancher) ; v16 : `sol`, `plafond` = `{ couches, cn }` (plancher du dessus vers le dessous ; plafond du dessus vers le parement) ; v17 : `dessous`, `dessus` (côté non chauffé), `bsol`, `bplaf` (coefficient b saisi) |
 | `nodes[]` | Angles des murs : `id`, `lv`, `x`, `y` |
@@ -167,6 +169,7 @@ Chaque objet a un identifiant unique `id`. Les objets dessinés sur un étage on
 | `links[]` | Liaisons commande → éclairage : `id`, `lv`, `a`, `b` (symboles) |
 | `ducts[]` | Conduits : `id`, `lv`, `sys` (`vmc` ou `elec`), `mat`, `dia` (diamètre en mm), `a`, `b` (symboles aux extrémités), `pts[]`. Gaine électrique (v6, facultatifs) : `cid` (circuit principal), `cids[]` (autres circuits), `kind` (`icta`, `irl`, `goulotte`, `cdc`), `pose` (`sol`, `plafond`, `hauteur`, `cloison` (v13 : encastrée dans la cloison)), `z` (hauteur du parcours en cm, poses `hauteur` et `cloison`), `lw`, `lh` (largeur et hauteur en mm, goulotte et chemin de câbles) |
 | `surfaces[]` (v20) | Toits et terrasses : `id`, `lv`, `kind` (`toit`/`terrasse`), `name`, `pts[]`, `z` (base ou dessus, cm au-dessus du sol du niveau), `e` (épaisseur), `forme` (`plat`, `1pan`, `2pans`, `4pans`), `pente` (°), `sens` (°), `mat`, `pignons`, `masque`, `pv` (panneaux : `pan`, `lm`, `hm`, `orient`, `marge`, `jeu`, `wc` { v, st, src }) |
+| `schemas…syms[].car` (v21) | Caractéristiques saisies d'un symbole de schéma : { clé: { `v` (nombre ou texte), `st` (`saisie`, `verifiee` avec `src`, `estimee`), `src` } } ; clés définies par le composant (`bibelec.js`) |
 | `knx` (v20) | KNX : `zone`, `groupes[]` (`id`, `adr` « 1/0/3 », `nom`, `dpt`, `cle`, `lv`, `room`) ; symbole : `e.knx` (`pa`, `ma`, `alim`) ; chauffe-eau : `e.ce` (`pers`, `usage`, `vol`, `p`, `q`, `dt`, `reseau`) ; mur : `incl`, `masque`, `oss` { `entraxe` } ; `install.nord` |
 | `zones[]` | Zones interdites aux cheminements (v6) : `id`, `lv`, `pts[]` (contour), `name` |
 | `photometries[]` | Photométries des luminaires (v7), lues dans des fichiers IES / LDT : `id`, `name`, `fab`, `file`, `fmt` (`ies`/`ldt`), `flux` et `p` (`{ v, st, src }`), `fluxLampes`, `C[]` et `G[]` (angles en degrés), `I[][]` (intensités en cd, une ligne par angle C) |

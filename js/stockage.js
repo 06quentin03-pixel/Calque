@@ -209,6 +209,12 @@ const MIGRATIONS = {
   19(p) {
     return nettoyerV20(p);
   },
+  /* v20 → v21 (8 décembre 2026) : caractéristiques saisies sur les symboles des schémas (`car` : { clé: { v, st, src } },
+     js/bibelec.js, fiches des composants). Les plans v20 n'en ont pas : rien n'est deviné ; valeurs invalides retirées. */
+  20(p) {
+    if (p.schemas) p.schemas = nettoyerSchemas(p.schemas);
+    return p;
+  },
 };
 function nettoyerV15(p) {
   for (const it of Array.isArray(p.items) ? p.items : []) if (it && 'tremie' in it && it.tremie !== 'aucune') delete it.tremie;

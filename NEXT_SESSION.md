@@ -1,6 +1,6 @@
 # NEXT_SESSION — prompt et instructions pour la prochaine session
 
-Mise à jour : 8 décembre 2026 (bibliothèque électrique : audit et symboles QElectroTech, branche `claude/calque-electrical-library-ngjkbr`) ; avant : 24 novembre 2026 (sélection au double toucher, plan allégé, branche `claude/epic-darwin-7h2k3r`).
+Mise à jour : 8 décembre 2026 soir (fiches des composants, format v21 ; avant : bibliothèque unique, mode Tester ; audit et symboles QElectroTech, branche `claude/calque-electrical-library-ngjkbr`) ; avant : 24 novembre 2026 (sélection au double toucher, plan allégé, branche `claude/epic-darwin-7h2k3r`).
 
 Copiez le bloc ci-dessous au début d'une nouvelle session Claude Code.
 
@@ -15,12 +15,22 @@ Avant toute modification :
 1. Lis CLAUDE.md, PROJECT_STATE.md, TECHNICAL_DECISIONS.md, NEXT_SESSION.md, ROADMAP.md, PROGRESS.md, CHANGELOG.md,
    docs/ARCHITECTURE.md, docs/BIBLIOTHEQUE_ELECTRIQUE.md et THIRD_PARTY_LICENSES.md, et respecte toutes les règles de CLAUDE.md.
 2. Demande-moi le résultat de mes essais sur l'iPad (liste ci-dessous) et corrige d'abord ce qui ne va pas.
-3. Continue le plan de docs/BIBLIOTHEQUE_ELECTRIQUE.md (§ 10) : modèle des composants et fiches, classement des symboles
-   QElectroTech pour le mode « Tester », bornes typées et contrôles (format v21), une étape à la fois, testée, avec le plan
+3. Continue le plan de docs/BIBLIOTHEQUE_ELECTRIQUE.md (§ 10) : contrôles des raccordements (bornes typées : tension
+   des bobines, phase et neutre, bornes oubliées), références des normes, calculs pour moteurs et armoires, une étape à la fois, testée, avec le plan
    d'exemple complété. Explique-moi tout simplement, en français : je débute sur GitHub et j'utilise un iPad.
 ```
 
 ---
+
+## Essais du 8 décembre 2026 (soir) : fiches des composants
+Le format des plans passe en **v21** : un plan ouvert est mis à jour automatiquement, avec une copie de sécurité.
+1. Menu › Ouvrir le plan d'exemple › Schémas › folio « Relais auxiliaire » : toucher le disjoncteur (Q…).
+   Le panneau montre « Fiche du composant » et les caractéristiques d'exemple (2 A, courbe C, 1P+N).
+2. Toucher « ⓘ Disjoncteur » : fiche **Simple**, puis **Détaillée** (le choix est gardé).
+3. Changer une valeur (Courant assigné : 10) ; écrire un mot à la place d'un nombre : refusé avec un message.
+4. Listes › Nomenclature : colonne « Caractéristiques (saisies) ». Exporter le dossier PDF : la colonne y est aussi.
+5. Outil Symboles : bouton ⓘ en haut à gauche d'un symbole → fiche, puis « Poser ce symbole ».
+6. Un symbole sans fiche (par exemple une diode) n'a pas de bouton ⓘ.
 
 ## Essais du 8 décembre 2026 : bibliothèque unique et mode « Tester »
 Pour l'essayer : fusionner la branche dans `main` (github.com › Pull requests › New pull request › base `main`, compare

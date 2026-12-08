@@ -140,7 +140,7 @@ test('migration v7 → v8 : informations du dossier vides, copie de sécurité',
     const z = S.migratePlan(JSON.parse(JSON.stringify(y.plan)));
     return { ver: S.PLAN_VERSION, has: Object.keys(S.MIGRATIONS).map(Number), x, y, z };
   }, [v7, bad]);
-  assert.equal(m.ver, 20); // format actuel
+  assert.equal(m.ver, 21); // format actuel
   for (let v = 1; v < m.ver; v++) assert.ok(m.has.includes(v), `migration ${v} → ${v + 1}`);
   assert.equal(m.x.from, 7); assert.equal(m.x.plan.v, 20);
   assert.deepEqual(m.x.plan.doc, { revisions: [] }, 'aucun indice inventé');

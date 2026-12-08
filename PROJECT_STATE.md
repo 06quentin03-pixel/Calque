@@ -43,7 +43,8 @@ Détail : `docs/BIBLIOTHEQUE_ELECTRIQUE.md`, licences : `THIRD_PARTY_LICENSES.md
 - Phase 1 (audit) terminée et validée par l'utilisateur.
 - **1 272 symboles QElectroTech** (licence CC BY 3.0) dans l'onglet « Schémas » : `schemaqet.js` (sans écran), `qetindex.js` + `qet/*.js` générés par `outils/qet2calque.mjs`. Bibliothèque : Calque / QElectroTech / Favoris, catégories, recherche sans accents. Bobines et contacts : renvois croisés et mode « Tester ». Modèle « Relais auxiliaire (symboles QElectroTech) » dans le plan d'exemple.
 - Bibliothèque **unique** (`schemabiblio.js`) : 14 familles communes aux symboles de Calque et de QElectroTech, favoris, recherche. **Mode « Tester »** pour environ 280 symboles de la collection (comportement déduit : `comportementQet` dans `schemaqet.js`).
-- À faire : fiches des composants, bornes typées et contrôles (format v21), référentiels, calculs industriels, catalogue fabricants (voir le plan du document).
+- **Fiches des composants** (format v21) : `bibelec.js` + `bibelecfiches.js` ; 39 fiches (simple / détaillée), bouton ⓘ dans la bibliothèque, caractéristiques saisies sur le symbole (`s.car`), reprises dans la nomenclature.
+- À faire : bornes typées et contrôles (format v21), référentiels, calculs industriels, catalogue fabricants (voir le plan du document).
 
 ## Plan d'exemple
 - « Exemple : maison et atelier » (`js/exemple.js`) : maison + atelier industriel 40 × 20 m avec mezzanine ; une fonction de chaque phase. **Règle : chaque nouvelle fonctionnalité y est ajoutée** (CLAUDE.md, test `tests/exemple.test.mjs`).

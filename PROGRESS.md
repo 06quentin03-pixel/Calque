@@ -1,4 +1,5 @@
 ## 8 décembre 2026 — Bibliothèque électrique professionnelle : phase 1 (audit)
+- Soir : fiches des composants (39 fiches, simple / détaillée), caractéristiques saisies sur les symboles (format v21), nomenclature. Tests : `tests/bibelec.test.mjs` (4).
 - Rapport d'audit et proposition d'intégration : `docs/BIBLIOTHEQUE_ELECTRIQUE.md` (existant réutilisable, manques, risques, licences, architecture, migrations, plan en 9 phases).
 - Validation de l'utilisateur : architecture « comme tu veux », format v21 accepté (pas encore nécessaire), réutiliser QElectroTech, sites débloqués (le site de l'IEC refuse les connexions automatiques), aucun catalogue fabricant disponible.
 - Suite (même jour) : bibliothèque unique par familles (`schemabiblio.js`), favoris gardés, mode « Tester » pour 280 symboles QElectroTech (boutons, protections, voyants, moteurs…). Tests ciblés 23/23.

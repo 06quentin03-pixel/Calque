@@ -9,6 +9,7 @@ import { SYM_BY, boiteDe, bornesDe, dessinerSymbole } from './schemasymboles.js'
 import * as SC from './schema.js';
 import * as QQ from './schemaqet.js';
 import * as BI from './schemabiblio.js';
+import * as BE from './bibelec.js';
 import * as SIM from './simulation.js';
 import { commit } from './interaction.js';
 import { body, btn, btns, closeModal, h, inspHead, kv, openModal, sec, textField, toast } from './interface.js';
@@ -450,6 +451,7 @@ function rendreBibliotheque() {
   const fav = new Set(favoris());
   const carte = (s) => h('div', { class: 'card-w' },
     h('button', { type: 'button', class: 'card', 'data-sym': s.t, title: s.n, onclick: () => { fermer(); setOutil('place', s.t); } }, vignette(s.t, 40), h('span', null, s.n), BI.mention(s) ? h('small', null, BI.mention(s)) : null),
+    BE.composantDe(s) ? h('button', { type: 'button', class: 'fiche', 'aria-label': 'Fiche du composant', title: 'Fiche du composant', onclick: () => { fermer(); ouvrirFiche(s.t, null); } }, 'ⓘ') : null,
     h('button', { type: 'button', class: 'fav', 'aria-pressed': String(fav.has(s.t)), 'aria-label': fav.has(s.t) ? 'Retirer des favoris' : 'Ajouter aux favoris', onclick: () => basculerFavori(s.t) }, fav.has(s.t) ? '★' : '☆'));
   const sel = h('select', { class: 'txt', id: 'schLibFam', 'aria-label': 'Famille de symboles' },
     h('option', { value: 'fav', selected: libFam === 'fav' }, `★ Favoris (${fav.size})`),
@@ -528,6 +530,8 @@ function symInsp(s) {
       d.pre && d.role !== 'contact' && d.role !== 'borne' ? btns(btn('Repère suivant libre', () => set('rep', SC.prochainRepere(S0, d.pre)), 'sm')) : null));
     if (d.role === 'borne') parts.push(sec('Numéro de borne', textField(null, s.num, (v) => set('num', v), { id: 'sch-snum', ph: '1' })));
     parts.push(sec('Désignation', textField(null, s.des, (v) => set('des', v), { id: 'sch-sdes', ph: 'Fonction : Marche, Moteur pompe, Éclairage…' })));
+    const cmp = BE.composantDe(d);
+    if (cmp) parts.push(sec('Fiche du composant', btns(btn(`ⓘ ${cmp.n}`, () => ouvrirFiche(s.t, s), 'sm')), cmp.car.length ? caracSaisie(s, cmp) : null));
     parts.push(sec('Référence du matériel', textField(null, s.ref, (v) => set('ref', v), { id: 'sch-sref', ph: 'Saisie (facultative)' }), h('p', { class: 'note' }, 'Référence saisie par vous : Calque n’en propose aucune.')));
   }
   /* bornes et potentiels */
@@ -559,6 +563,63 @@ function texteInsp(t) {
     sec(null, btns(btn('Supprimer', supprimerSel, 'sm danger'))))];
 }
 
+/* ---------------- fiches des composants (bibelec.js, textes chargés à la demande) ---------------- */
+/* caractéristiques de l'appareil posé : saisies par l'utilisateur (s.car, statut « saisie ») ; Calque n'en propose aucune */
+function caracSaisie(s, cmp) {
+  const poser = (c, v) => {
+    const x = BE.lireValeur(c, v);
+    if (x === undefined) { toast(`${c.n} : valeur non reconnue${c.type === 'n' ? ' (un nombre, ex. 16 ou 0,5)' : ''}.`); majInsp(); return; }
+    const car = Object.assign({}, s.car || {});
+    if (x === null) delete car[c.k]; else car[c.k] = { v: x, st: 'saisie' };
+    if (Object.keys(car).length) s.car = car; else delete s.car;
+    commit(); majInsp();
+  };
+  const val = (c) => (s.car && s.car[c.k] ? s.car[c.k] : null);
+  return h('div', { class: 'carac' }, cmp.car.map((c) => {
+    const x = val(c), id = `sch-car-${c.k}`;
+    if (c.type === 'c') return h('div', { class: 'fld' }, h('span', null, c.n), h('div', { class: 'chips' }, c.choix.map((v) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!x && x.v === v), onclick: () => poser(c, x && x.v === v ? '' : v) }, v))));
+    return textField(`${c.n}${c.u ? ' (' + c.u + ')' : ''}`, x ? (c.type === 'n' ? BE.fmt(x.v) : x.v) : '', (v) => poser(c, v), { id, ph: c.type === 'n' ? 'à relever sur l’appareil' : '' });
+  }), h('p', { class: 'note' }, 'Valeurs saisies par vous, d’après la plaque ou la documentation de l’appareil : Calque n’en propose aucune. Elles figurent dans la nomenclature.'));
+}
+const SIM_TXT = { poussoir: 'Bouton : gardez le doigt dessus pour l’appuyer.', manuel: 'Commande à position maintenue : un toucher la fait changer de position.', vv: 'Va-et-vient : un toucher le fait passer d’une navette à l’autre.',
+  detecteur: 'Détecteur : un toucher simule la détection.', protection: 'Protection : un toucher la fait déclencher (croix rouge), un autre la réarme.', thermique: 'Relais thermique : un toucher simule une surcharge (son contact 95-96 s’ouvre).',
+  passant: 'Laisse passer le courant.', charge: 'Récepteur : s’allume ou s’enclenche quand ses deux bornes sont alimentées.', moteur3: 'Moteur triphasé : tourne quand les trois phases arrivent.' };
+function texteTester(d) {
+  const k = SIM.comp(d);
+  if (k) return SIM_TXT[k.k] || '';
+  if (d.role === 'contact') return 'Contact : suit l’état de l’appareil qui porte le même repère (bobine, relais thermique…).';
+  if (d.role === 'pot' || d.role === 'renvoi' || d.role === 'borne') return 'Relie les fils (équipotentielles).';
+  return 'Non simulé : ce symbole ne change pas d’état en mode Tester.';
+}
+async function ouvrirFiche(t, s) {
+  const d = SYM_BY.get(t), cmp = BE.composantDe(d); if (!cmp) return;
+  let F;
+  try { F = (await BE.chargerFiches())[cmp.id]; } catch (e) { toast('Fiche indisponible (hors ligne avant le premier chargement ?).'); return; }
+  const niv = S.ficheNiveau === 'detail' ? 'detail' : 'simple';
+  const choix = (v, n) => h('button', { type: 'button', 'aria-pressed': String(niv === v), onclick: () => { S.ficheNiveau = v; saveSettings(); ouvrirFiche(t, s); } }, n);
+  const fam = BI.FAM_BY.get(BI.familleDe(d));
+  const car = s ? BE.texteCar(d, s.car) : '';
+  const kids = [
+    h('div', { class: 'seg' }, choix('simple', 'Simple'), choix('detail', 'Détaillée')),
+    h('div', { class: 'fiche-tete' }, d.boite ? vignette(t, 48) : null, h('div', null, h('b', null, d.n), h('p', { class: 'note' }, [fam ? fam.n : '', d.pre ? `repère proposé ${d.pre}…` : ''].filter(Boolean).join(' · ')))),
+    sec('À quoi ça sert', h('p', null, F.but)),
+    sec('Comment ça marche', h('p', null, F.marche)),
+    sec('En mode « Tester »', h('p', null, texteTester(d))),
+  ];
+  if (niv === 'detail') {
+    kids.push(sec('Principe', h('p', null, F.principe)), sec('Raccordement', h('p', null, F.raccord)),
+      F.vig && F.vig.length ? sec('Points de vigilance', h('ul', { class: 'fiche-l' }, F.vig.map((x) => h('li', null, x)))) : null,
+      cmp.car.length ? sec('Caractéristiques à relever', h('p', null, cmp.car.map((c) => c.n + (c.u ? ` (${c.u})` : '')).join(' · '))) : null,
+      F.normes && F.normes.length ? sec('Références', h('ul', { class: 'fiche-l' }, F.normes.map((x) => h('li', null, x))), h('p', { class: 'note' }, 'Citées pour information : leur texte n’a pas été consulté par Calque. Aucune conformité n’est déduite de cette fiche.')) : null);
+  }
+  if (s) kids.push(sec('Cet appareil', kv([['Repère', s.rep || '—'], ['Caractéristiques saisies', car || 'aucune'], ['Référence', s.ref || 'à saisir']])));
+  if (d.qet) kids.push(h('p', { class: 'note' }, QQ.attribution(d)));
+  kids.push(h('p', { class: 'note' }, 'Fiche générale rédigée par Calque : elle décrit cette sorte d’appareil, pas un produit précis. Les valeurs d’un appareil réel se lisent sur sa plaque ou sa documentation.'));
+  if (!s) kids.push(btns(btn('Poser ce symbole', () => { closeModal(); setOutil('place', t); }, 'pri')));
+  openModal(cmp.n, ...kids.filter(Boolean));
+  const m = $('#modal'); if (m) m.style.width = 'min(640px, calc(100vw - 32px))';
+}
+
 /* ---------------- modèles et import du tableau ---------------- */
 function ouvrirModeles() {
   openModal('Modèles de schémas', h('p', { class: 'note' }, 'Chaque modèle ajoute un folio complet et modifiable. Les repères déjà utilisés dans le projet sont renumérotés.'),
@@ -580,7 +641,7 @@ function ouvrirListes(onglet) {
   const tab = (id, n) => h('button', { type: 'button', 'aria-pressed': String(onglet === id), onclick: () => ouvrirListes(id) }, n);
   const table = (cols, rows) => h('div', { class: 'ev-table' }, h('table', { class: 'sch-tab' }, h('thead', null, h('tr', null, cols.map((c) => h('th', null, c)))), h('tbody', null, rows)));
   let corps;
-  if (onglet === 'nom') { const n = SC.nomenclature(S0); corps = [table(['Repère', 'Appareil', 'Désignation', 'Composition', 'Référence', 'Folio'], n.lignes.map((l) => h('tr', null, h('td', null, h('b', null, l.rep)), h('td', null, l.appareil), h('td', null, l.des || '—'), h('td', null, l.composition), h('td', null, l.ref || h('span', { class: 'note' }, 'à saisir')), h('td', null, l.positions.join(', '))))),
+  if (onglet === 'nom') { const n = SC.nomenclature(S0); corps = [table(['Repère', 'Appareil', 'Désignation', 'Composition', 'Caractéristiques (saisies)', 'Référence', 'Folio'], n.lignes.map((l) => h('tr', null, h('td', null, h('b', null, l.rep)), h('td', null, l.appareil), h('td', null, l.des || '—'), h('td', null, l.composition), h('td', null, l.car || '—'), h('td', null, l.ref || h('span', { class: 'note' }, 'à saisir')), h('td', null, l.positions.join(', '))))),
     h('h3', null, 'Quantités'), table(['Appareil', 'Quantité'], n.quantites.map((q) => h('tr', null, h('td', null, q.appareil), h('td', null, String(q.n)))))]; }
   else if (onglet === 'bor') { const b = SC.borniers(S0, eq); corps = b.length ? b.map((x) => [h('h3', null, `Bornier ${x.rep} (${x.bornes.length} bornes)`), table(['Borne', 'Potentiel', 'Désignation', 'Folio'], x.bornes.map((r) => h('tr', null, h('td', null, h('b', null, r.num)), h('td', null, h('span', { class: 'sch-net' }, r.potentiel)), h('td', null, r.des || '—'), h('td', null, r.pos))))]).flat() : [h('p', { class: 'note' }, 'Aucune borne : posez des « Bornes de bornier » (catégorie Bornes et renvois).')]; }
   else if (onglet === 'fils') { const l = SC.listeFils(S0, eq); corps = [table(['Fil', 'Relie', 'Folios'], l.map((x) => h('tr', null, h('td', null, h('span', { class: 'sch-net' }, x.nom)), h('td', null, x.connexions.join(' · ') || '—'), h('td', null, x.folios.join(', ')))))]; }
@@ -595,7 +656,7 @@ function ouvrirListes(onglet) {
 function pagesListes(S0) {
   const eq = SC.equipotentielles(S0), app = SC.appareils(S0), n = SC.nomenclature(S0), b = SC.borniers(S0, eq), lf = SC.listeFils(S0, eq);
   const tables = [
-    { titre: 'Nomenclature', cols: [['Repère', 22], ['Appareil', 90], ['Désignation', 90], ['Composition', 110], ['Référence', 50], ['Folio', 38]], rows: n.lignes.map((l) => [l.rep, l.appareil, l.des || '—', l.composition, l.ref || 'à saisir', l.positions.join(', ')]) },
+    { titre: 'Nomenclature', cols: [['Repère', 20], ['Appareil', 72], ['Désignation', 72], ['Composition', 82], ['Caractéristiques', 76], ['Référence', 44], ['Folio', 34]], rows: n.lignes.map((l) => [l.rep, l.appareil, l.des || '—', l.composition, l.car || '—', l.ref || 'à saisir', l.positions.join(', ')]) },
     ...b.map((x) => ({ titre: `Bornier ${x.rep}`, cols: [['Borne', 25], ['Potentiel', 40], ['Désignation', 200], ['Folio', 40]], rows: x.bornes.map((r) => [r.num, r.potentiel, r.des || '—', r.pos]) })),
     { titre: 'Liste des fils', cols: [['Fil', 25], ['Relie', 300], ['Folios', 50]], rows: lf.map((x) => [x.nom, x.connexions.join(' · ') || '—', x.folios.join(', ')]) },
   ];
