@@ -1,3 +1,7 @@
+## 8 décembre 2026 — Bibliothèque électrique professionnelle : phase 1 (audit)
+- Rapport d'audit et proposition d'intégration : `docs/BIBLIOTHEQUE_ELECTRIQUE.md` (existant réutilisable, manques, risques, licences, architecture, migrations, plan en 9 phases).
+- Aucun code modifié : en attente de la validation de l'utilisateur.
+
 ## 24 novembre 2026 — Sélection au double toucher, plan allégé
 - Outil Sélection : glisser déplace le plan, toucher 2 fois (double-clic) choisit un objet ; réglage « Toucher 1 fois » pour revenir comme avant.
 - Gros plans : textes qui se chevauchent masqués à l'écran (noms des pièces prioritaires), une cote par mur en vue éloignée, symboles plus petits en vue éloignée ; exports inchangés.
