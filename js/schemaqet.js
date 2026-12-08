@@ -17,6 +17,7 @@ const DESSINS = new Map(); // t → primitives
 const CHARGEES = new Map(); // catégorie → promesse
 const QET = []; // définitions (ordre du catalogue)
 const QET_CAT_BY = new Map(QET_CATS.map((c) => [c.id, c]));
+const plier = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /* ---------------- dessin des primitives (canvas en mm ; compatible PDF, SVG et DXF) ---------------- */
 const TIRETS = [null, [1.5, 1], [0.3, 0.8], [1.5, 0.8, 0.3, 0.8]];
@@ -60,17 +61,64 @@ function attente(c, d) {
   for (const p of d.bornes) { c.beginPath(); c.arc(p.x, p.y, 0.6, 0, Math.PI * 2); c.stroke(); }
 }
 
+/* mode « Tester » : le dessin d'un symbole de la collection ne bouge pas ; un contact fermé est montré par un trait vert
+   entre ses bornes (chaque pôle), un appareil déclenché par une croix rouge */
+function etatTest(c, d, etat) {
+  c.save(); c.setLineDash([]); c.lineCap = 'round';
+  if (etat.ferme === true) { c.strokeStyle = 'rgba(30,143,78,.85)'; c.lineWidth = 0.7; for (const [a, b] of paires(d)) { c.beginPath(); c.moveTo(a.x + 1.2, a.y); c.lineTo(b.x + 1.2, b.y); c.stroke(); } }
+  if (etat.declenche) { const b = d.boite, x = b.x1 + 1.5, y = b.y0 + 1.5; c.strokeStyle = '#D12F2F'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x - 1.2, y - 1.2); c.lineTo(x + 1.2, y + 1.2); c.moveTo(x + 1.2, y - 1.2); c.lineTo(x - 1.2, y + 1.2); c.stroke(); }
+  c.restore();
+}
+/* pôles : bornes par paires verticales (haut, bas) dans l'ordre des colonnes ; [] si le symbole n'est pas fait ainsi */
+function paires(d) {
+  const b = d.bornes; if (b.length < 2 || b.length % 2) return [];
+  const out = []; for (let i = 0; i < b.length; i += 2) { if (b[i + 1].x !== b[i].x || !(b[i + 1].y > b[i].y)) return []; out.push([b[i], b[i + 1]]); }
+  return out;
+}
+
+/* ---------------- comportement dans le mode « Tester » (simulation.js) ----------------
+   Déduit du rôle, du nom et de la catégorie du symbole. k : 'poussoir' (revient au repos), 'manuel' (garde sa position),
+   'protection' (fermée, déclenchée au toucher), 'thermique' (pôles passants, déclenche ses contacts), 'passant',
+   'charge' (récepteur à 2 bornes), 'moteur3' (3 phases) ; nf : contact à ouverture ; lib : [en marche, à l'arrêt].
+   null : non simulé (signalé dans le mode « Tester »). */
+const LIBS = [[/voyant|lampe|gyrophare|flash|eclairage|fluorescent|luminaire/, ['allumé', 'éteint']], [/sonnerie|sirene|avertisseur|buzzer|klaxon|ronfleur|haut-parleur|sifflet/, ['sonne', 'silencieux']],
+  [/moteur|ventilat|pompe/, ['tourne', 'arrêté']], [/electrovanne|vanne/, ['ouverte', 'fermée']], [/frein/, ['alimenté', 'au repos']], [/chauff|resistance/, ['chauffe', 'arrêté']], [/compteur|horloge/, ['compte', 'arrêté']]];
+const RECEPTEUR = /^(voyant|lampe|gyrophare|flash|eclairage|tube fluorescent|luminaire|sonnerie|sirene|avertisseur|buzzer|klaxon|ronfleur|haut-parleur|sifflet|moteur|ac motor|servo|ventilat|pompe|electrovanne|frein|element chauffant|resistance|compteur horaire|bobine|organe de commande|relais)/;
+function comportementQet(d) {
+  const n = plier(d.n), f = `${d.qcat}/${d.sous}`, pp = paires(d), nf = /\b(nf|nc)\b|ouverture|repos/.test(n) && !/(no|nf|nc)\s*\/\s*(no|nf|nc)/.test(n);
+  const lib = (LIBS.find(([re]) => re.test(n)) || [, ['en marche', 'arrêté']])[1];
+  const impulsion = /telerupteur|bistable/.test(n) || undefined;
+  if (d.role === 'bobine') return d.bornes.length === 2 ? { k: 'charge', lib: ['enclenché', 'au repos'], impulsion } : null;
+  if (d.role === 'contact' || d.role === 'borne' || d.role === 'renvoi') return null; // traités par le moteur (repère, équipotentielles)
+  if (/parafoudre|varistance|eclateur|limiteur de tension/.test(n)) return null;
+  if (/^(voyant|lampe|gyrophare|sonnerie|sirene|avertisseur|buzzer)/.test(n)) return d.bornes.length === 2 ? { k: 'charge', lib } : null;
+  if (/relais thermique/.test(n) || /30_thermal/.test(f)) return pp.length ? { k: 'thermique' } : null;
+  if (/^(disjoncteur|fusible|porte[- ]?fusible|sectionneur|interrupteur[- ]sectionneur|interrupteur differentiel|interrupteur triphase a ouverture|discontacteur|itcv)/.test(n) || /^(a200|u200)\//.test(f)) return pp.length ? { k: 'protection' } : null;
+  if (pp.length && /arret d.?urgence|coup de poing/.test(n)) return { k: 'manuel', nf: true };
+  if (pp.length === 1 && /rotat|tournant/.test(n)) return { k: 'manuel', nf };
+  if (pp.length === 1 && !/sans retour/.test(n) && (/poussoir|pedale|tirette|retour automatique|de passage/.test(n) || /20_push_buttons/.test(f))) return { k: 'poussoir', nf };
+  if (pp.length && (/21_selector|25_lever/.test(f) || /interrupteur|commutateur|bouton tournant|selecteur|manipulateur|fin de course|thermostat|pressostat|capteur|actionne par|detecteur|dispositif sensible|contact horloge|contact a (fermeture|ouverture)/.test(n))) return { k: 'manuel', nf };
+  if (/ampere|amperemetre|compteur d.?energie|wattheure|varheure/.test(n)) return pp.length === 1 ? { k: 'passant' } : null;
+  if (RECEPTEUR.test(n)) {
+    const ph = d.bornes.filter((b) => !/^(pe|terre|t)$/i.test(b.n));
+    if (/^(moteur|ac motor|servo)/.test(n) && /tri|3/.test(n) && ph.length === 3) return { k: 'moteur3', lib, bornes: d.bornes.map((b, i) => i).filter((i) => !/^(pe|terre|t)$/i.test(d.bornes[i].n)) };
+    if (d.bornes.length === 2) return { k: 'charge', lib: /^(bobine|organe|relais)/.test(n) ? ['enclenché', 'au repos'] : lib, impulsion };
+  }
+  return null;
+}
+
 /* ---------------- déclaration des symboles ---------------- */
 for (const e of QET_INDEX) {
   const [t, n, cat, sous, pre, role, type, bornes, bx, auteur, tempo] = e;
   const d = {
     t, n, cat: 'qet', qcat: cat, sous, pre: pre || '', role: role || null, bornes: bornes.map(([bn, x, y]) => ({ n: String(bn), x, y })),
     boite: { x0: bx[0], y0: bx[1], x1: bx[2], y1: bx[3] }, qet: true, auteur: auteur || null,
-    draw(c) { const p = DESSINS.get(t); if (p) dessinerPrimitives(c, p); else attente(c, d); },
+    draw(c, etat) { const p = DESSINS.get(t); if (p) dessinerPrimitives(c, p); else attente(c, d); if (etat) etatTest(c, d, etat); },
   };
   if (type) d.type = type;
   if (tempo) d.tempo = tempo;
   if (role === 'contact' && type === 'P') d.pp = Math.floor(d.bornes.length / 2);
+  d.sim = comportementQet(d);
   QET.push(d);
   if (!SYM_BY.has(t)) SYM_BY.set(t, d);
 }
@@ -95,7 +143,6 @@ function chargerPourSchemas(sch) {
 function chargerTout() { return Promise.all(QET_CATS.map((c) => chargerCategorie(c.id))); }
 
 /* ---------------- recherche (insensible aux accents et à la casse) ---------------- */
-const plier = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 let INDEX_RECH = null;
 function chercherQet(q, opts) {
   const mots = plier(q).split(/\s+/).filter(Boolean);

@@ -97,7 +97,7 @@ test('écran : onglet Schémas, folio vide, bibliothèque, pose avec repère, fi
   await page.click('#schInsp >> text=Folio vide'); await wait(page, 300);
   /* bobine KM1 puis contact (repère KM1 repris), posés au Pencil (souris dans le test) sur la grille */
   await page.click('[data-stool="sym"]'); await wait(page, 200);
-  await page.click('#schLib .tab:has-text("Commande")'); await page.click('#schLib [data-sym="bobine_km"]'); await wait(page, 150);
+  await page.selectOption('#schLibFam', 'relais'); await wait(page, 100); await page.click('#schLib [data-sym="bobine_km"]'); await wait(page, 150);
   let p = await versEcran(page, 100, 100); await page.mouse.click(p.x, p.y); await wait(page, 200);
   await page.click('[data-stool="sym"]'); await page.click('#schLib [data-sym="contact_no"]');
   p = await versEcran(page, 150, 60); await page.mouse.click(p.x, p.y); await wait(page, 200);

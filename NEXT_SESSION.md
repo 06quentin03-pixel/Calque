@@ -22,18 +22,18 @@ Avant toute modification :
 
 ---
 
-## Essais du 8 décembre 2026 : symboles QElectroTech
+## Essais du 8 décembre 2026 : bibliothèque unique et mode « Tester »
 Pour l'essayer : fusionner la branche dans `main` (github.com › Pull requests › New pull request › base `main`, compare
 `claude/calque-electrical-library-ngjkbr` › Create pull request › Merge pull request). Le format des plans ne change pas (v20).
-1. Menu › Ouvrir le plan d'exemple › onglet Schémas : le dernier folio « Relais auxiliaire (symboles QElectroTech) » s'affiche.
-2. « Tester » : toucher le bouton S1 → la bobine KA1 et le voyant H1 s'allument.
-3. Outil Symboles › « QElectroTech » : changer de catégorie, toucher une sous-catégorie, « Afficher plus ».
-4. Chercher « temporisé » (avec ou sans accent) : symboles de Calque et de QElectroTech mélangés.
-5. Toucher ☆ sur un symbole : il apparaît dans « ★ Favoris », même après avoir fermé l'application.
-6. Poser une bobine puis un contact QElectroTech : le contact prend le repère de la bobine ; le panneau montre la mention
-   « collection QElectroTech, licence CC BY 3.0 ».
-7. Exporter le folio en PDF : les symboles QElectroTech sont bien dessinés.
-8. Hors ligne (mode Avion) après une première ouverture : la bibliothèque QElectroTech fonctionne.
+1. Menu › Ouvrir le plan d'exemple › onglet Schémas : folio « Relais auxiliaire (symboles QElectroTech) ».
+2. « Tester » : garder le doigt sur le bouton → relais enclenché, lampe allumée, fils rouges et bleus ; lâcher → tout s'éteint.
+   Toucher le disjoncteur : croix rouge, plus rien ne marche ; le retoucher pour le réarmer.
+3. Outil Symboles : un seul menu de familles (Protection, Commande, Relais…) ; dans chaque famille, les symboles de Calque
+   puis ceux de QElectroTech ; pastilles de sous-familles ; « Afficher plus ».
+4. Chercher « temporisé » (avec ou sans accent) : tous les symboles qui correspondent.
+5. Toucher ☆ : le symbole apparaît dans « ★ Favoris » (en haut du menu des familles), même après avoir fermé l'application.
+6. Poser une bobine puis un contact QElectroTech : le contact prend le repère de la bobine.
+7. Exporter le folio en PDF ; hors ligne (mode Avion) après une première ouverture : la bibliothèque fonctionne.
 
 ## Pour essayer la branche sur l'iPad
 La version publiée (GitHub Pages) est celle de `main`. Pour essayer le module dans l'appli de tous les jours, il faut

@@ -31,7 +31,7 @@ function balises(xml, nom) { const out = []; const re = new RegExp(`<${nom}\\b([
 const texteDe = (corps, nom) => { const m = corps.match(new RegExp(`<${nom}>([\\s\\S]*?)</${nom}>`)); return m ? ent(m[1]).trim() : ''; };
 function nomFr(xml) {
   const n = {}; for (const m of xml.matchAll(/<name lang="([\w_]+)">([^<]*)<\/name>/g)) n[m[1]] = ent(m[2]).trim();
-  return n.fr || n.en || Object.values(n)[0] || '';
+  return (n.fr || n.en || Object.values(n)[0] || '').replace(/\s+/g, ' ').trim();
 }
 
 /* ---------------- styles ---------------- */

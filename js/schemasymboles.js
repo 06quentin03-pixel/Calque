@@ -130,7 +130,7 @@ function dessinerSymbole(c, o, coul, etat) {
   c.rotate(((o.rot || 0) * Math.PI) / 180); if (o.mir) c.scale(-1, 1);
   c.lineWidth = T; c.strokeStyle = coul || '#1D2125'; c.fillStyle = coul || '#1D2125'; c.lineCap = 'round'; c.lineJoin = 'round';
   ETAT = etat || null;
-  try { d.draw(c); } finally { ETAT = null; }
+  try { d.draw(c, ETAT); } finally { ETAT = null; } // l'état (mode test) sert aux symboles QElectroTech (schemaqet.js)
   c.restore();
 }
 

@@ -5,9 +5,10 @@
    « Annuler » sont ceux du reste de Calque.
    Gestes : Pencil ou souris pour dessiner ; doigt pour déplacer la feuille en mode Apple Pencil ; deux doigts : zoom. */
 import { $, EXT, P, S, clamp, saveSettings, ui } from './noyau.js';
-import { CATEGORIES, SYMBOLES, SYM_BY, boiteDe, bornesDe, dessinerSymbole } from './schemasymboles.js';
+import { SYM_BY, boiteDe, bornesDe, dessinerSymbole } from './schemasymboles.js';
 import * as SC from './schema.js';
 import * as QQ from './schemaqet.js';
+import * as BI from './schemabiblio.js';
 import * as SIM from './simulation.js';
 import { commit } from './interaction.js';
 import { body, btn, btns, closeModal, h, inspHead, kv, openModal, sec, textField, toast } from './interface.js';
@@ -177,7 +178,7 @@ function testDown(w, p, e) {
   const s = f.syms.slice().reverse().find((x) => { const b = boiteDe(x); return SIM.actionnable(x) && w.x >= b.x0 - tol * 0.5 && w.x <= b.x1 + tol * 0.5 && w.y >= b.y0 - tol * 0.5 && w.y <= b.y1 + tol * 0.5; });
   if (!s) return panGeste(p);
   /* bouton-poussoir : appuyé tant que le doigt (ou le Pencil) reste posé */
-  if (SIM.POUSSOIRS.has(s.t)) {
+  if (SIM.nature(s.t) === 'poussoir') {
     SU.simE = SIM.actionner(sch(), SU.simE, s, true); recalculer(); majInsp(); dessiner();
     return { move() { }, up() { SU.simE = SIM.actionner(sch(), SU.simE, s, false); recalculer(); majInsp(); dessiner(); } };
   }
@@ -191,7 +192,7 @@ function testInsp() {
   const man = Object.keys(SU.simE.man).filter((k) => SU.simE.man[k]);
   const libAction = (k) => {
     if (k.startsWith('F:')) return `${k.slice(2)} : relais thermique déclenché`;
-    for (const g of S0.folios) { const s = g.syms.find((x) => x.id === k); if (s) { const d = SYM_BY.get(s.t); return `${s.rep || d.n} : ${SIM.PROTECTIONS.has(s.t) ? 'ouvert' : SIM.POUSSOIRS.has(s.t) ? 'appuyé' : s.t === 'vv' ? 'position 2' : s.t === 'au' ? 'enfoncé' : 'actionné'}`; } }
+    for (const g of S0.folios) { const s = g.syms.find((x) => x.id === k); if (s) { const d = SYM_BY.get(s.t); return `${s.rep || d.n} : ${SIM.nature(s.t) === 'protection' ? 'ouvert' : SIM.nature(s.t) === 'poussoir' ? 'appuyé' : s.t === 'vv' ? 'position 2' : s.t === 'au' ? 'enfoncé' : 'actionné'}`; } }
     return k;
   };
   const tempo = R0.charges.some((x) => x.s.t === 'minuterie');
@@ -407,7 +408,7 @@ function allerFolio(i, idSel) { if (SU.fil) finirFil(); SU.fi = clamp(i, 0, Math
 function ajouterFolio(titre, type) { const f = SC.nouveauFolio(titre || `Folio ${sch().folios.length + 1}`, type || 'developpe'); sch().folios.push(f); commit(); allerFolio(sch().folios.length - 1); return f; }
 
 /* ---------------- bibliothèque ---------------- */
-let lib = null, libCat = 'commande', libQ = '';
+let lib = null, libQ = '';
 function vignette(t, taille) {
   const c = h('canvas', { width: taille * 2, height: taille * 2, style: `width:${taille}px;height:${taille}px` });
   const d = SYM_BY.get(t), g = c.getContext('2d'), b = d.boite, w = b.x1 - b.x0, hh = b.y1 - b.y0, k = Math.min((taille * 2 - 12) / w, (taille * 2 - 12) / hh);
@@ -422,8 +423,9 @@ function ouvrirBibliotheque() {
   if (vw <= 760) { lib.classList.add('sheet'); $('#scrim').hidden = false; }
   else { lib.classList.remove('sheet'); const w = Math.min(560, vw - tb.right - 32); Object.assign(lib.style, { left: tb.right + 10 + 'px', top: tb.top + 'px', width: w + 'px', maxHeight: Math.min(vh - tb.top - 16, Math.max(680, Math.round(vh * 0.82))) + 'px' }); }
 }
-/* sources de la bibliothèque : symboles de Calque, collection QElectroTech (catégories chargées à la demande), favoris */
-let libSrc = 'calque', libQcat = 'a310', libSous = null, libMax = 60;
+/* bibliothèque unique (schemabiblio.js) : familles communes aux symboles de Calque et de la collection QElectroTech ;
+   « ★ Favoris » (réglage S.favSch) ; dessins de la collection chargés à la demande */
+let libFam = 'relais', libSous = null, libMax = 60;
 const favoris = () => (Array.isArray(S.favSch) ? S.favSch.filter((t) => SYM_BY.has(t)) : []);
 function basculerFavori(t) {
   const f = favoris(), i = f.indexOf(t);
@@ -438,48 +440,32 @@ function assurerDessins(liste) {
     .catch(() => toast('Dessins des symboles indisponibles (hors ligne avant le premier chargement ?).'));
 }
 function rendreBibliotheque() {
-  const q = libQ.trim(), qp = QQ.plier(q);
+  const q = libQ.trim();
   const fermer = () => { lib.hidden = true; $('#scrim').hidden = true; };
-  let liste, total;
-  if (q) {
-    const a = SYMBOLES.filter((s) => qp.split(/\s+/).every((m) => QQ.plier(s.n + ' ' + s.pre + ' ' + s.t).includes(m)));
-    const b = QQ.chercherQet(q, { max: 400 });
-    liste = [...a, ...b]; total = liste.length;
-  } else if (libSrc === 'fav') { liste = favoris().map((t) => SYM_BY.get(t)); total = liste.length; }
-  else if (libSrc === 'qet') { liste = QQ.symbolesDe(libQcat, libSous); total = liste.length; }
-  else { liste = SYMBOLES.filter((s) => s.cat === libCat); total = liste.length; }
-  const vus = liste.slice(0, libMax);
+  const liste = q ? BI.chercher(q) : libFam === 'fav' ? favoris().map((t) => SYM_BY.get(t)) : BI.symbolesFamille(libFam, libSous);
+  const total = liste.length, vus = liste.slice(0, libMax);
   assurerDessins(vus);
   const rech = h('input', { type: 'search', class: 'txt', placeholder: 'Chercher : contacteur, temporisé, disjoncteur moteur…', value: libQ, 'aria-label': 'Chercher un symbole' });
   rech.addEventListener('input', () => { libQ = rech.value; libMax = 60; rendreBibliotheque(); const r = lib.querySelector('input[type=search]'); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } });
   const fav = new Set(favoris());
   const carte = (s) => h('div', { class: 'card-w' },
-    h('button', { type: 'button', class: 'card', 'data-sym': s.t, title: s.n, onclick: () => { fermer(); setOutil('place', s.t); } }, vignette(s.t, 40), h('span', null, s.n), s.pre ? h('small', null, s.pre + '…') : null),
+    h('button', { type: 'button', class: 'card', 'data-sym': s.t, title: s.n, onclick: () => { fermer(); setOutil('place', s.t); } }, vignette(s.t, 40), h('span', null, s.n), BI.mention(s) ? h('small', null, BI.mention(s)) : null),
     h('button', { type: 'button', class: 'fav', 'aria-pressed': String(fav.has(s.t)), 'aria-label': fav.has(s.t) ? 'Retirer des favoris' : 'Ajouter aux favoris', onclick: () => basculerFavori(s.t) }, fav.has(s.t) ? '★' : '☆'));
-  const onglet = (id, n) => h('button', { type: 'button', class: 'tab', 'aria-pressed': String(!q && libSrc === id), onclick: () => { libSrc = id; libQ = ''; libMax = 60; rendreBibliotheque(); } }, n);
-  let filtres = null;
-  if (!q && libSrc === 'calque') filtres = h('div', { class: 'tabs dom' }, CATEGORIES.map((c) => h('button', { type: 'button', class: 'tab', 'aria-pressed': String(c.id === libCat), onclick: () => { libCat = c.id; rendreBibliotheque(); } }, c.n)));
-  else if (!q && libSrc === 'qet') {
-    const groupes = new Map(); for (const c of QQ.QET_CATS) { if (!groupes.has(c.grp)) groupes.set(c.grp, []); groupes.get(c.grp).push(c); }
-    const sel = h('select', { class: 'txt', 'aria-label': 'Catégorie QElectroTech' }, [...groupes].map(([g, cs]) => h('optgroup', { label: g }, cs.map((c) => h('option', { value: c.id, selected: c.id === libQcat }, `${c.n} (${QQ.symbolesDe(c.id).length})`)))));
-    sel.addEventListener('change', () => { libQcat = sel.value; libSous = null; libMax = 60; rendreBibliotheque(); });
-    const subs = Object.keys((QQ.QET_CAT_BY.get(libQcat) || {}).subs || {}).filter((k) => QQ.symbolesDe(libQcat, k).length);
-    filtres = h('div', { class: 'qet-filtres' }, sel, subs.length > 1 ? h('div', { class: 'chips' }, [h('button', { type: 'button', class: 'chip', 'aria-pressed': String(libSous == null), onclick: () => { libSous = null; libMax = 60; rendreBibliotheque(); } }, 'Tout'),
-      ...subs.map((k) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(libSous === k), onclick: () => { libSous = k; libMax = 60; rendreBibliotheque(); } }, QQ.nomSousCategorie(libQcat, k)))]) : null);
-  }
-  const note = libSrc === 'qet' || (q && vus.some((d) => d.qet))
-    ? 'Symboles de la collection QElectroTech (© ses auteurs, licence CC BY 3.0), convertis par Calque : millimètres, bornes sur la grille de 5 mm. Bobines et contacts gardent leurs renvois croisés.'
-    : 'Symboles inspirés de la CEI 60617, dessinés par Calque (représentation simplifiée). Le repère est donné automatiquement ; un contact prend le repère de la dernière bobine posée.';
+  const sel = h('select', { class: 'txt', id: 'schLibFam', 'aria-label': 'Famille de symboles' },
+    h('option', { value: 'fav', selected: libFam === 'fav' }, `★ Favoris (${fav.size})`),
+    BI.FAMILLES.map((f) => h('option', { value: f.id, selected: libFam === f.id }, `${f.n} (${BI.compteFamille(f.id)})`)));
+  sel.addEventListener('change', () => { libFam = sel.value; libSous = null; libQ = ''; libMax = 60; rendreBibliotheque(); });
+  const subs = !q && libFam !== 'fav' ? BI.sousFamilles(libFam) : [];
+  const chip = (n, v) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(libSous === v), onclick: () => { libSous = v; libMax = 60; rendreBibliotheque(); } }, n);
   lib.replaceChildren(...[
     h('div', { class: 'pop-head' }, h('h2', null, 'Symboles'), h('button', { type: 'button', class: 'btn sm', onclick: fermer }, 'Fermer')),
     h('div', { class: 'cat-search' }, rech),
-    h('div', { class: 'tabs src' }, onglet('calque', `Calque (${SYMBOLES.length})`), onglet('qet', `QElectroTech (${QQ.QET.length})`), onglet('fav', `★ Favoris (${fav.size})`)),
-    filtres,
+    h('div', { class: 'qet-filtres' }, sel, subs.length > 1 ? h('div', { class: 'chips' }, [chip('Tout', null), ...subs.map((x) => chip(x.n, x.n))]) : null),
     SU.recents.length && !q ? h('div', { class: 'tabs subs' }, h('span', { class: 'note', style: 'align-self:center' }, 'Récents :'), SU.recents.filter((t) => SYM_BY.has(t)).map((t) => h('button', { type: 'button', class: 'tab', onclick: () => { lib.hidden = true; setOutil('place', t); } }, SYM_BY.get(t).n))) : null,
     q ? h('p', { class: 'note', style: 'padding:0 14px' }, total ? `${total} symbole${total > 1 ? 's' : ''} trouvé${total > 1 ? 's' : ''}.` : 'Aucun symbole trouvé. Essayez un autre mot (contact, bobine, moteur…).') : null,
-    libSrc === 'fav' && !q && !total ? h('p', { class: 'note', style: 'padding:0 14px' }, 'Aucun favori : touchez ☆ sur un symbole pour le retrouver ici.') : null,
+    libFam === 'fav' && !q && !total ? h('p', { class: 'note', style: 'padding:0 14px' }, 'Aucun favori : touchez ☆ sur un symbole pour le retrouver ici.') : null,
     h('div', { class: 'grid-cat' }, [...vus.map(carte), total > vus.length ? h('button', { type: 'button', class: 'card card-add', onclick: () => { libMax += 60; rendreBibliotheque(); } }, h('span', { class: 'plus' }, '+'), h('span', null, `Afficher plus (${total - vus.length})`)) : null].filter(Boolean)),
-    h('p', { class: 'note', style: 'padding:0 14px 12px' }, note)].filter(Boolean));
+    h('p', { class: 'note', style: 'padding:0 14px 12px' }, 'Symboles dessinés par Calque et symboles de la collection QElectroTech (© ses auteurs, licence CC BY 3.0, convertis par Calque). Le repère est donné automatiquement ; un contact prend le repère de la dernière bobine posée.')].filter(Boolean));
 }
 document.addEventListener('pointerdown', (e) => { if (lib && !lib.hidden && !lib.contains(e.target) && !e.target.closest('[data-stool="sym"], #schHint')) { lib.hidden = true; } }, true);
 

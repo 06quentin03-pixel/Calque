@@ -1,5 +1,13 @@
 # CHANGELOG — historique des modifications
 
+## 2026-12-08 (suite) — Bibliothèque unique, mode « Tester » pour les symboles QElectroTech
+Demande de l'utilisateur : une seule bibliothèque (symboles de Calque et de QElectroTech rassemblés), garder les favoris, ajouter le mode « Tester ».
+- **Bibliothèque unique** (`js/schemabiblio.js`, sans écran) : 14 familles communes (protection, commande, relais et contacts, signalisation, moteurs et récepteurs, capteurs, mesure, sources, variateurs, automates et électronique, bâtiment, bornes et renvois, haute tension, symboles généraux) ; chaque symbole dans une seule famille, ceux de Calque en premier ; sous-familles en pastilles ; menu des familles avec « ★ Favoris » ; recherche commune. Plus d'onglets par source.
+- **Mode « Tester »** : comportement de chaque symbole de la collection déduit de son rôle, de son nom et de sa catégorie (`comportementQet`, `d.sim`) : boutons-poussoirs (NO/NF), interrupteurs, commutateurs, arrêts d'urgence, capteurs à contact, fins de course (gardent leur position), disjoncteurs, fusibles, sectionneurs, différentiels (déclenchés au toucher, croix rouge), relais thermiques, bobines, télérupteurs (impulsion), voyants, lampes, sonneries, moteurs (mono et triphasés), électrovannes, résistances. Contact fermé : trait vert sur le symbole. Les autres restent « non simulés » (signalé). `simulation.js` passe par `comp(d)` au lieu des listes de types (comportement des symboles de Calque inchangé).
+- Modèle « Relais auxiliaire » entièrement en symboles QElectroTech (disjoncteur, bouton, bobine, contact, lampe), dans le plan d'exemple.
+- Noms de symboles sur plusieurs lignes nettoyés (convertisseur).
+- Tests : `tests/qet.test.mjs` (8 tests) ; `schemas`, `exemple`, `architecture` : 23/23.
+
 ## 2026-12-08 — Bibliothèque électrique : audit et symboles QElectroTech
 Branche `claude/calque-electrical-library-ngjkbr`, partie de `main`. Demande de l'utilisateur : bibliothèque électrique professionnelle ; réutiliser ce qui existe (QElectroTech).
 - **Audit** (phase 1) : `docs/BIBLIOTHEQUE_ELECTRIQUE.md` (existant, manques, risques, licences, architecture, plan en phases).

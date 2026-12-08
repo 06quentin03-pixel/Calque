@@ -22,10 +22,21 @@ const PROTECTIONS = new Set(['disj1', 'disj2', 'disj3', 'disj4', 'disjmot', 'id2
 const CHARGES = new Set(['bobine_km', 'bobine_ka', 'bobine_kt', 'bobine_tl', 'minuterie', 'lampe', 'voyant', 'sonnerie', 'chauffage', 'moteur1', 'moteur3', 'prise', 'alim', 'transfo']);
 const IMPULSION = new Set(['bobine_tl', 'minuterie']); // contacts mémorisés
 const NON_SIMULES = new Set(['api_e4', 'api_s4', 'variateur', 'parafoudre']);
-/* symboles QElectroTech : bobine à deux bornes = récepteur ; contact simulé si ses bornes vont par paires verticales (pôles) */
-const estCharge = (x) => CHARGES.has(x.s.t) || (!!x.d.qet && x.d.role === 'bobine' && x.d.bornes.length === 2);
+/* comportement d'un symbole : symboles de Calque d'après leur type, symboles QElectroTech d'après d.sim (schemaqet.js) */
+function comp(d) {
+  const t = d.t;
+  if (t === 'bp_no') return { k: 'poussoir' }; if (t === 'bp_nf') return { k: 'poussoir', nf: true };
+  if (t === 'inter' || t === 'fdc') return { k: 'manuel' }; if (t === 'au') return { k: 'manuel', nf: true };
+  if (t === 'vv') return { k: 'vv' }; if (t === 'detecteur') return { k: 'detecteur' };
+  if (PROTECTIONS.has(t)) return { k: 'protection' }; if (t === 'relth3') return { k: 'thermique' }; if (t === 'compteur') return { k: 'passant' };
+  if (t === 'moteur3') return { k: 'moteur3', bornes: [0, 1, 2] };
+  if (CHARGES.has(t)) return { k: 'charge' };
+  return d.qet ? d.sim || null : null;
+}
 const polesVerticaux = (d) => d.bornes.length >= 2 && d.bornes.length % 2 === 0 && d.bornes.every((b, i) => i % 2 || (d.bornes[i + 1].x === b.x && d.bornes[i + 1].y > b.y));
-const qetNonSimule = (d) => !!d.qet && ((d.role === 'contact' && !polesVerticaux(d)) || (!d.role && !estCharge({ s: { t: d.t }, d })));
+const estCharge = (x) => { const k = comp(x.d); return !!k && (k.k === 'charge' || k.k === 'moteur3'); };
+const estImpulsion = (d) => IMPULSION.has(d.t) || !!(d.sim && d.sim.impulsion);
+const qetNonSimule = (d) => !!d.qet && ((d.role === 'contact' && !polesVerticaux(d)) || (!d.role && !d.sim));
 /* libellés des états, pour le panneau */
 const LIB_CHARGE = { bobine_km: ['enclenché', 'au repos'], bobine_ka: ['enclenché', 'au repos'], bobine_kt: ['enclenché', 'au repos'], bobine_tl: ['bobine alimentée', 'bobine au repos'],
   minuterie: ['bobine alimentée', 'bobine au repos'], lampe: ['allumée', 'éteinte'], voyant: ['allumé', 'éteint'], sonnerie: ['sonne', 'silencieuse'], chauffage: ['chauffe', 'arrêté'],
@@ -79,15 +90,18 @@ function etatInitial() { return { man: {}, mem: {}, prec: [] }; }
 /* action d'un symbole touché en mode test : renvoie le nouvel état (l'ancien n'est pas modifié) ou null */
 function actionner(sch, etat, sym, appui) {
   const d = SYM_BY.get(sym.t); if (!d) return null;
-  const e = { man: Object.assign({}, etat.man), mem: Object.assign({}, etat.mem), prec: etat.prec.slice() };
-  if (POUSSOIRS.has(sym.t)) { if (appui) e.man[sym.id] = true; else delete e.man[sym.id]; return e; }
-  if (MANUELS.has(sym.t) || PROTECTIONS.has(sym.t)) { if (e.man[sym.id]) delete e.man[sym.id]; else e.man[sym.id] = true; return e; }
+  const e = { man: Object.assign({}, etat.man), mem: Object.assign({}, etat.mem), prec: etat.prec.slice() }, k = comp(d);
+  if (k && k.k === 'poussoir') { if (appui) e.man[sym.id] = true; else delete e.man[sym.id]; return e; }
+  if (k && ['manuel', 'vv', 'detecteur', 'protection'].includes(k.k)) { if (e.man[sym.id]) delete e.man[sym.id]; else e.man[sym.id] = true; return e; }
   /* relais thermique (ou son contact 95-96) : déclenché / réarmé, pour tout l'appareil */
-  if ((sym.t === 'relth3' || sym.t === 'contact_th') && sym.rep) { const k = 'F:' + sym.rep; if (e.man[k]) delete e.man[k]; else e.man[k] = true; return e; }
+  if (((k && k.k === 'thermique') || sym.t === 'contact_th') && sym.rep) { const c = 'F:' + sym.rep; if (e.man[c]) delete e.man[c]; else e.man[c] = true; return e; }
   return null;
 }
 /* le symbole réagit-il au toucher en mode test ? */
-function actionnable(sym) { return POUSSOIRS.has(sym.t) || MANUELS.has(sym.t) || PROTECTIONS.has(sym.t) || ((sym.t === 'relth3' || sym.t === 'contact_th') && !!sym.rep); }
+function actionnable(sym) {
+  const d = SYM_BY.get(sym.t), k = d && comp(d); if (!k) return sym.t === 'contact_th' && !!sym.rep;
+  return ['poussoir', 'manuel', 'vv', 'detecteur', 'protection'].includes(k.k) || (k.k === 'thermique' && !!sym.rep);
+}
 /* fin de temporisation : minuteries éteintes (état renvoyé) */
 function finTempo(sch, etat) {
   const app = appareils(sch), e = { man: Object.assign({}, etat.man), mem: Object.assign({}, etat.mem), prec: etat.prec.slice() };
@@ -98,14 +112,13 @@ function finTempo(sch, etat) {
 /* ---------------- calcul ---------------- */
 /* paires de bornes reliées par un symbole dans l'état courant (indices de bornes) */
 function liaisons(s, d, ctx) {
-  const t = s.t, man = ctx.etat.man, paires = [];
+  const man = ctx.etat.man, paires = [], k = comp(d);
   const poles = () => { for (let i = 0; i + 1 < d.bornes.length; i += 2) paires.push([i, i + 1]); };
-  if (PROTECTIONS.has(t)) { if (!man[s.id]) poles(); return paires; }
-  if (t === 'bp_no' || t === 'inter' || t === 'fdc') { if (man[s.id]) paires.push([0, 1]); return paires; }
-  if (t === 'bp_nf' || t === 'au') { if (!man[s.id]) paires.push([0, 1]); return paires; }
-  if (t === 'vv') { paires.push([0, man[s.id] ? 2 : 1]); return paires; }
-  if (t === 'detecteur') { if (man[s.id]) paires.push([0, 2]); return paires; } // sortie S reliée au + quand il détecte
-  if (t === 'relth3' || t === 'compteur') { poles(); return paires; }
+  if (k && k.k === 'protection') { if (!man[s.id]) poles(); return paires; }
+  if (k && (k.k === 'poussoir' || k.k === 'manuel')) { if (!!man[s.id] !== !!k.nf) poles(); return paires; } // NO : fermé actionné ; NF : fermé au repos
+  if (k && k.k === 'vv') { paires.push([0, man[s.id] ? 2 : 1]); return paires; }
+  if (k && k.k === 'detecteur') { if (man[s.id]) paires.push([0, 2]); return paires; } // sortie S reliée au + quand il détecte
+  if (k && (k.k === 'thermique' || k.k === 'passant')) { poles(); return paires; }
   if (d.role === 'contact') {
     if (d.qet && !polesVerticaux(d)) return paires;
     const ferme = contactFerme(s, d, ctx);
@@ -118,7 +131,8 @@ function liaisons(s, d, ctx) {
 function contactFerme(s, d, ctx) {
   if (!s.rep) return d.type === 'NF';
   if (d.t === 'contact_th') return !ctx.etat.man['F:' + s.rep];
-  const travail = ctx.travail(s.rep);
+  /* contact d'un appareil sans bobine (relais thermique, disjoncteur QElectroTech…) : au travail quand l'appareil est déclenché */
+  const travail = ctx.travail(s.rep) || (!!d.qet && !!ctx.etat.man['F:' + s.rep]);
   return d.type === 'NF' ? !travail : travail;
 }
 /* un tour de calcul : réunit les points reliés, propage les sources, trouve les récepteurs alimentés */
@@ -143,8 +157,8 @@ function tour(sch, eq, ctx, alimOn) {
   const on = new Map();
   for (const x of ctx.syms) {
     if (!estCharge(x)) continue;
-    let marche;
-    if (x.s.t === 'moteur3') { const a = tk(x.s, 0), b = tk(x.s, 1), c = tk(x.s, 2); marche = tension(a, b) && tension(b, c) && tension(a, c); }
+    let marche; const k = comp(x.d);
+    if (k.k === 'moteur3') { const [i, j, l] = k.bornes, a = tk(x.s, i), b = tk(x.s, j), c = tk(x.s, l); marche = tension(a, b) && tension(b, c) && tension(a, c); }
     else if (x.s.t === 'alim' || x.s.t === 'transfo') marche = tension(tk(x.s, 0), tk(x.s, 1));
     else marche = tension(tk(x.s, 0), tk(x.s, 1));
     on.set(x.s.id, !!marche);
@@ -161,7 +175,7 @@ function simuler(sch, etat) {
   sch.folios.forEach((f, fi) => { for (const s of f.syms) { const d = SYM_BY.get(s.t); if (d) syms.push({ s, d, fi }); } });
   /* type de chaque appareil à bobine : contacteur (suit la bobine) ou à impulsion (mémoire) */
   const typeApp = new Map();
-  for (const [rep, a] of app) { const b = a.bobines[0]; if (b) typeApp.set(rep, IMPULSION.has(b.d.t) ? 'impulsion' : 'bobine'); }
+  for (const [rep, a] of app) { const b = a.bobines[0]; if (b) typeApp.set(rep, estImpulsion(b.d) ? 'impulsion' : 'bobine'); }
   const mem = Object.assign({}, etat.mem);
   let bob = new Set(etat.prec || []), alimOn = new Set();
   const ctx = { etat, syms, travail: (rep) => (typeApp.get(rep) === 'impulsion' ? !!mem[rep] : bob.has(rep)) };
@@ -184,7 +198,7 @@ function simuler(sch, etat) {
   for (const rep of bob) {
     if (typeApp.get(rep) !== 'impulsion' || avant.has(rep)) continue;
     const b = app.get(rep).bobines[0];
-    if (b.d.t === 'bobine_tl') { if (mem[rep]) delete mem[rep]; else mem[rep] = true; }
+    if (b.d.t !== 'minuterie') { if (mem[rep]) delete mem[rep]; else mem[rep] = true; } // télérupteur (Calque ou QElectroTech) : bascule
     else mem[rep] = true;
     change = true;
   }
@@ -196,18 +210,19 @@ function simuler(sch, etat) {
   for (const n of eq.nets) for (const fid of n.fils) parFil.set(fid, parNet.get(n.id));
   const contacts = new Map();
   for (const x of syms) {
-    if (x.d.role === 'contact') contacts.set(x.s.id, { ferme: contactFerme(x.s, x.d, ctx) });
-    else if (PROTECTIONS.has(x.s.t)) contacts.set(x.s.id, { ferme: !etat.man[x.s.id] });
-    else if (x.s.t === 'bp_no' || x.s.t === 'inter' || x.s.t === 'fdc') contacts.set(x.s.id, { ferme: !!etat.man[x.s.id] });
-    else if (x.s.t === 'bp_nf' || x.s.t === 'au') contacts.set(x.s.id, { ferme: !etat.man[x.s.id] });
-    else if (x.s.t === 'vv') contacts.set(x.s.id, { pos: etat.man[x.s.id] ? 2 : 1 });
-    else if (x.s.t === 'detecteur') contacts.set(x.s.id, { ferme: !!etat.man[x.s.id] });
-    else if (x.s.t === 'relth3') contacts.set(x.s.id, { declenche: !!(x.s.rep && etat.man['F:' + x.s.rep]) });
+    const k = comp(x.d);
+    if (x.d.role === 'contact') { if (!x.d.qet || polesVerticaux(x.d)) contacts.set(x.s.id, { ferme: contactFerme(x.s, x.d, ctx) }); }
+    else if (!k) continue;
+    else if (k.k === 'protection') contacts.set(x.s.id, x.d.qet && etat.man[x.s.id] ? { ferme: false, declenche: true } : { ferme: !etat.man[x.s.id] });
+    else if (k.k === 'poussoir' || k.k === 'manuel') contacts.set(x.s.id, { ferme: !!etat.man[x.s.id] !== !!k.nf });
+    else if (k.k === 'vv') contacts.set(x.s.id, { pos: etat.man[x.s.id] ? 2 : 1 });
+    else if (k.k === 'detecteur') contacts.set(x.s.id, { ferme: !!etat.man[x.s.id] });
+    else if (k.k === 'thermique') contacts.set(x.s.id, { declenche: !!(x.s.rep && etat.man['F:' + x.s.rep]) });
   }
   const charges = syms.filter(estCharge).map((x) => {
-    const on = !!R.on.get(x.s.id), l = LIB_CHARGE[x.s.t] || ['en marche', 'arrêté'];
+    const on = !!R.on.get(x.s.id), l = LIB_CHARGE[x.s.t] || (x.d.sim && x.d.sim.lib) || ['en marche', 'arrêté'];
     let lib = on ? l[0] : l[1];
-    if (IMPULSION.has(x.s.t) && x.s.rep) lib += mem[x.s.rep] ? ' · contacts au travail' : ' · contacts au repos';
+    if (estImpulsion(x.d) && x.s.rep) lib += mem[x.s.rep] ? ' · contacts au travail' : ' · contacts au repos';
     return { s: x.s, d: x.d, fi: x.fi, rep: x.s.rep || '', on, lib };
   });
   const alertes = [];
@@ -216,7 +231,7 @@ function simuler(sch, etat) {
   if (instable) alertes.push({ niveau: 'erreur', msg: 'Le schéma ne se stabilise pas (un relais se coupe lui-même, par exemple) : fonctionnement en battement.' });
   const sansBobine = new Set(); for (const x of syms) if (x.d.role === 'contact' && x.s.rep && x.d.t !== 'contact_th' && !typeApp.has(x.s.rep)) sansBobine.add(x.s.rep);
   if (sansBobine.size) alertes.push({ niveau: 'avertissement', msg: `Contact${sansBobine.size > 1 ? 's' : ''} sans bobine (${[...sansBobine].join(', ')}) : toujours au repos.` });
-  if (syms.some((x) => x.s.t === 'bobine_kt' || x.s.t === 'contact_tno' || x.s.t === 'contact_tnf')) alertes.push({ niveau: 'info', msg: 'Relais temporisés : la temporisation n’est pas simulée, les contacts changent tout de suite.' });
+  if (syms.some((x) => x.s.t === 'bobine_kt' || x.s.t === 'contact_tno' || x.s.t === 'contact_tnf' || x.d.tempo || (x.d.qet && /tempo|retard/i.test(x.d.n)))) alertes.push({ niveau: 'info', msg: 'Relais temporisés : la temporisation n’est pas simulée, les contacts changent tout de suite.' });
   const ns = [...new Set(syms.filter((x) => NON_SIMULES.has(x.s.t) || qetNonSimule(x.d)).map((x) => x.d.n))];
   if (ns.length) alertes.push({ niveau: 'info', msg: `Non simulé : ${ns.join(', ')}.` });
   if (!eq.nets.some((n) => n.membres.some((m) => m.sym.t === 'pot' && sourceDe(m.sym.num)))) alertes.push({ niveau: 'avertissement', msg: 'Aucune source : posez des étiquettes de potentiel (L, N, L1, 24V…) en haut et en bas du schéma.' });
@@ -224,4 +239,6 @@ function simuler(sch, etat) {
     etat: { man: etat.man, mem, prec: [...bob] }, instable };
 }
 
-export { CHARGES, POUSSOIRS, PROTECTIONS, actionnable, actionner, etatInitial, etatPoint, finTempo, simuler, sourceDe, tension };
+/* nature d'un symbole pour l'écran : 'poussoir' | 'manuel' | 'protection' | … ou null */
+const nature = (t) => { const d = SYM_BY.get(t), k = d && comp(d); return k ? k.k : null; };
+export { CHARGES, POUSSOIRS, PROTECTIONS, actionnable, actionner, comp, etatInitial, etatPoint, finTempo, nature, simuler, sourceDe, tension };

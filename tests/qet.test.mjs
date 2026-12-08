@@ -125,6 +125,62 @@ test('recherche : accents, plusieurs mots, catégorie, rapidité ; attribution e
   for (const f of fs.readdirSync(path.join(ROOT, 'js/qet'))) assert.ok(sw.includes(`'./js/qet/${f}'`), `${f} gardé pour le hors ligne`);
 });
 
+test('bibliothèque unique : chaque symbole de Calque et de la collection a une famille ; recherche commune', async () => {
+  const B = await imp('schemabiblio.js'), Y = await imp('schemasymboles.js'), Q = await imp('schemaqet.js');
+  const ids = new Set(B.FAMILLES.map((f) => f.id));
+  for (const d of [...Y.SYMBOLES, ...Q.QET]) assert.ok(ids.has(B.familleDe(d)), `${d.t} : famille`);
+  for (const s of Y.SYMBOLES) assert.notEqual(B.familleDe(s), 'general', `${s.t} rangé dans une vraie famille`);
+  for (const f of B.FAMILLES) assert.ok(B.compteFamille(f.id) > 0, `${f.id} non vide`);
+  assert.equal(B.FAMILLES.reduce((t, f) => t + B.compteFamille(f.id), 0), Y.SYMBOLES.length + Q.QET.length, 'chaque symbole dans une seule famille');
+  const rel = B.symbolesFamille('relais');
+  assert.equal(rel[0].t, 'bobine_km', 'symboles de Calque en premier');
+  assert.ok(rel.some((d) => d.qet && d.role === 'bobine') && rel.some((d) => d.qet && d.role === 'contact'));
+  assert.ok(B.symbolesFamille('protection').some((d) => d.t === 'disj2') && B.symbolesFamille('protection').some((d) => d.qet && /disjoncteur/i.test(d.n)));
+  assert.ok(B.symbolesFamille('commande').some((d) => d.t === 'bp_no') && B.symbolesFamille('commande').some((d) => d.qet && /poussoir/i.test(d.n)));
+  const r = B.chercher('bobine'); assert.ok(r.some((d) => !d.qet) && r.some((d) => d.qet));
+  assert.ok(B.sousFamilles('relais').every((x) => !/^\d/.test(x.n)), 'sous-familles sans numéro');
+});
+
+test('mode « Tester » : boutons, protections, voyants et moteurs de la collection QElectroTech', async () => {
+  const Q = await imp('schemaqet.js'), SIM = await imp('simulation.js'), S = await imp('schema.js');
+  const vertical = (d) => d.bornes.length === 2 && d.bornes[0].x === d.bornes[1].x && d.bornes[1].y > d.bornes[0].y;
+  const de = (k, f) => Q.QET.find((d) => d.sim && d.sim.k === k && vertical(d) && (!f || f(d)));
+  const fus = de('protection', (d) => /fusible/i.test(d.n)), bp = de('poussoir', (d) => !d.sim.nf), au = de('manuel', (d) => /urgence/i.test(d.n)), lp = de('charge', (d) => /lampe|voyant/i.test(d.n));
+  assert.ok(fus && bp && au && lp, 'symboles trouvés');
+  assert.equal(au.sim.nf, true, 'arrêt d’urgence à ouverture');
+  /* chaîne verticale : L → fusible → arrêt d'urgence → bouton → lampe → N (symboles empilés, fils entre bornes) */
+  const syms = [{ id: 'p1', t: 'pot', x: 100, y: 20, rot: 0, num: 'L' }], fils = []; let y = 30;
+  fils.push({ id: 'w0', pts: [{ x: 100, y: 20 }, { x: 100, y: 30 }] });
+  [fus, au, bp, lp].forEach((d, i) => {
+    const s = { id: 's' + i, t: d.t, x: 100 - d.bornes[0].x, y: y - d.bornes[0].y, rot: 0, rep: ['F1', 'S1', 'S2', 'H1'][i] }; syms.push(s);
+    const bas = s.y + d.bornes[1].y; fils.push({ id: 'w' + (i + 1), pts: [{ x: 100, y: bas }, { x: 100, y: bas + 10 }] }); y = bas + 10;
+  });
+  syms.push({ id: 'p2', t: 'pot', x: 100, y, rot: 0, num: 'N' });
+  const sch = { folios: [{ id: 'f', titre: 'Essai', type: 'developpe', syms, fils, textes: [] }] };
+  const eq = S.equipotentielles(sch); for (const s of syms) Q.QET.includes(Q.QET.find((d) => d.t === s.t)) && s.t.startsWith('qet:') && [0, 1].forEach((i) => assert.ok(eq.parBorne.has(`${s.id}:${i}`), `${s.rep}:${i}`));
+  const lampe = (e) => SIM.simuler(sch, e).charges.find((x) => x.s.id === 's3');
+  let e = SIM.etatInitial();
+  assert.equal(lampe(e).on, false, 'bouton au repos : éteint');
+  assert.ok(SIM.actionnable(syms[3]) && SIM.actionnable(syms[1]) && SIM.actionnable(syms[2]), 'bouton, protection, arrêt d’urgence actionnables');
+  e = SIM.actionner(sch, e, syms[3], true);
+  assert.equal(lampe(e).on, true, 'bouton appuyé : allumé'); assert.match(lampe(e).lib, /allum/);
+  const r = SIM.simuler(sch, e); assert.equal(r.contacts.get('s2').ferme, true, 'contact de l’arrêt d’urgence fermé au repos');
+  assert.equal(r.contacts.get('s0').ferme, true);
+  const e2 = SIM.actionner(sch, e, syms[2], true); assert.equal(lampe(e2).on, false, 'arrêt d’urgence enfoncé : éteint');
+  const e3 = SIM.actionner(sch, e, syms[1], true); assert.equal(lampe(e3).on, false, 'fusible déclenché : éteint');
+  assert.equal(SIM.simuler(sch, e3).contacts.get('s0').declenche, true);
+  e = SIM.actionner(sch, e, syms[3], false); assert.equal(lampe(e).on, false, 'bouton relâché : éteint');
+  assert.deepEqual(SIM.simuler(sch, e).alertes.filter((a) => a.niveau !== 'info'), []);
+  /* moteur triphasé de la collection : tourne avec trois phases */
+  const m = Q.QET.find((d) => d.sim && d.sim.k === 'moteur3' && d.bornes.length === 3);
+  assert.ok(m); const bs = m.bornes;
+  const sm = { folios: [{ id: 'g', titre: 'M', type: 'developpe', syms: [...['L1', 'L2', 'L3'].map((n, i) => ({ id: 'q' + i, t: 'pot', x: 100 + bs[i].x, y: 100 + bs[i].y - 10, rot: 0, num: n })), { id: 'm', t: m.t, x: 100, y: 100, rot: 0, rep: 'M1' }],
+    fils: bs.map((b, i) => ({ id: 'v' + i, pts: [{ x: 100 + b.x, y: 100 + b.y - 10 }, { x: 100 + b.x, y: 100 + b.y }] })), textes: [] }] };
+  assert.equal(SIM.simuler(sm, SIM.etatInitial()).charges.find((x) => x.s.id === 'm').on, true, 'moteur triphasé alimenté');
+  /* modèles de Calque : toujours sans erreur en mode « Tester » */
+  for (const mo of S.MODELES) { const x = { folios: [] }; S.appliquerModele(x, mo.id); assert.deepEqual(SIM.simuler(x, SIM.etatInitial()).alertes.filter((a) => a.niveau === 'erreur'), [], mo.id); }
+});
+
 test('symboles de Calque inchangés : géométrie et ordre des bornes (les schémas enregistrés en dépendent)', async () => {
   const Y = await imp('schemasymboles.js');
   const emp = crypto.createHash('sha1').update(JSON.stringify(Y.SYMBOLES.map((s) => [s.t, s.role || null, s.bornes.map((b) => [b.n, b.x, b.y])]))).digest('hex');
@@ -132,17 +188,21 @@ test('symboles de Calque inchangés : géométrie et ordre des bornes (les sché
 });
 const EMPREINTE = '7e6acf0271d38882cc22300b7fe892588eb14b6e';
 
-test('écran : bibliothèque QElectroTech (catégorie, recherche, favori), pose, dessin, export SVG', async () => {
+test('écran : bibliothèque unique (familles, sous-familles, recherche, favori), pose d’un symbole QElectroTech, dessin, export SVG', async () => {
   const { ctx, page, errors } = await fresh();
   await seedPlan(ctx, { v: 13, id: 'pQ', name: 'Schémas QET', levels: [{ id: 'L0', name: 'RDC', elev: 0, h: 250, slab: 20 }], nodes: [], walls: [], openings: [], items: [], elec: [], rooms: [], dims: [], texts: [], circuits: [], rcds: [], links: [], ducts: [], install: { kva: 9 }, doc: { revisions: [] }, calques: {}, vues: [] });
   await boot(page);
   await page.click('.vtab[data-view=schema]'); await wait(page, 300);
   await page.click('#schInsp >> text=Folio vide'); await wait(page, 300);
   await page.click('[data-stool="sym"]'); await wait(page, 200);
-  await page.click('#schLib .tabs.src .tab:has-text("QElectroTech")'); await wait(page, 400);
-  /* catégorie « Relais, contacteurs et contacts » : dessins chargés, vignettes dessinées */
-  assert.equal(await page.$eval('#schLib select', (s) => s.value), 'a310');
-  const n = await page.$$eval('#schLib .grid-cat .card[data-sym^="qet:"]', (l) => l.length); assert.ok(n >= 40, `${n} vignettes`);
+  /* bibliothèque unique : une famille mélange les symboles de Calque et de la collection */
+  await page.selectOption('#schLibFam', 'relais'); await wait(page, 500);
+  const fam = await page.$$eval('#schLib .grid-cat .card[data-sym]', (l) => l.map((x) => x.dataset.sym));
+  assert.ok(fam.includes('bobine_km') && fam.some((t) => t.startsWith('qet:')), 'Calque et QElectroTech dans la même famille');
+  assert.equal(await page.$$eval('#schLib .tabs.src', (l) => l.length), 0, 'plus d’onglets par source');
+  /* sous-famille */
+  await page.click('#schLib .qet-filtres .chip:has-text("Contacts avec référence croisée")'); await wait(page, 400);
+  assert.ok((await page.$$eval('#schLib .grid-cat .card[data-sym]', (l) => l.map((x) => x.dataset.sym))).every((t) => t.startsWith('qet:')));
   /* recherche commune : symboles de Calque et de QElectroTech */
   await page.fill('#schLib input[type=search]', 'temporise'); await wait(page, 400);
   const res = await page.$$eval('#schLib .grid-cat .card[data-sym]', (l) => l.map((x) => x.dataset.sym));
@@ -152,7 +212,7 @@ test('écran : bibliothèque QElectroTech (catégorie, recherche, favori), pose,
   await page.click(`#schLib .card-w:has([data-sym="${t}"]) .fav`); await wait(page, 150);
   assert.deepEqual(await page.evaluate(async () => (await import('./js/noyau.js')).S.favSch), [t]);
   await page.fill('#schLib input[type=search]', ''); await wait(page, 200);
-  await page.click('#schLib .tabs.src .tab:has-text("Favoris")'); await wait(page, 200);
+  await page.selectOption('#schLibFam', 'fav'); await wait(page, 200);
   assert.deepEqual(await page.$$eval('#schLib .grid-cat .card[data-sym]', (l) => l.map((x) => x.dataset.sym)), [t]);
   /* pose */
   await page.click(`#schLib [data-sym="${t}"]`); await wait(page, 150);
