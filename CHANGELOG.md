@@ -1,5 +1,12 @@
 # CHANGELOG — historique des modifications
 
+## 2026-12-08 (soir) — Mise à jour de la documentation
+Demande de l'utilisateur : mettre à jour toute la documentation du dépôt. Aucun changement du code ni du format (v21).
+- `README.md` (la page d'accueil du dépôt sur GitHub, qui était vide) : présentation de Calque, installation sur l'iPad, les six onglets, règles (données, réglementation, sauvegarde), liste des documents, démarrage pour les développeurs, licences.
+- `docs/ARCHITECTURE.md` : 10 modules ajoutés au tableau (`compositions`, `compositionsui`, `thermique`, `thermiqueui`, `integration`, `integrationui`, `simulation`, `formules`, `calculsui`, `pc`) ; champs du format v15 ; règles 6 et 7 remises dans l'ordre ; date.
+- État des fusions corrigé : toutes les branches de développement sont dans `main` (vérifié branche par branche) ; `ROADMAP.md` (statuts « à fusionner » périmés, sections « Confort sur ordinateur », « Sélection au double toucher », « Bibliothèque électrique »), `PROJECT_STATE.md` (en-tête, phase 7, branches, tests), `docs/MODULE_ELECTRIQUE.md`, `docs/BIBLIOTHEQUE_ELECTRIQUE.md`, `NEXT_SESSION.md`.
+- `CLAUDE.md` : branches de la bibliothèque électrique et de la documentation, rôle du README.
+
 ## 2026-12-08 (nuit, fin) — Références des normes
 - `js/referentiels.js` (sans écran) : liste des **32 normes citées** par Calque avec leur statut : la NF C 15-100 est la seule appliquée (tableaux recopiés de l'extrait Legrand MM224003, édition du 23 août 2024) ; les autres sont « citées pour information, texte non consulté, édition non consultée ».
 - **Règle, version et source de chaque contrôle des schémas** (12 règles, « Calque-contrôles-schémas 2026.12 (1) ») : chaque constat indique sa règle (Listes › Contrôles › « Règle et source ») ; ce sont des contrôles de cohérence propres à Calque, jamais présentés comme des règles de norme.

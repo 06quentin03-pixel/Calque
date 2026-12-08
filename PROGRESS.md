@@ -1,4 +1,5 @@
 ## 8 décembre 2026 — Bibliothèque électrique professionnelle : phase 1 (audit)
+- Soir (fin) : documentation mise à jour (README écrit, architecture complétée, statuts des fusions corrigés), branche `claude/gifted-mayer-ahl68h`. Aucun code modifié.
 - Nuit (fin) : références des normes (`referentiels.js`) : 32 normes citées et leur statut, règle et version de chaque contrôle des schémas, versions sur le dossier PDF. Tests : `tests/referentiels.test.mjs` (3).
 - Nuit (suite) : calque « Gaines de VMC » sur le plan 2D (demande de l'utilisateur).
 - Nuit : contrôles des raccordements (`elecverif.js` : courts-circuits, terre, tension des bobines, phases d'un moteur, bornes oubliées), folio d'exercice dans le plan d'exemple. Tests : `tests/elecverif.test.mjs` (6).
