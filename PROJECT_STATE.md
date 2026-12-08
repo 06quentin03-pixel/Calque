@@ -84,7 +84,7 @@ Détail : `docs/BIBLIOTHEQUE_ELECTRIQUE.md`, licences : `THIRD_PARTY_LICENSES.md
 ## Module « Plans électriques » (13 novembre 2026, branche `claude/calque-electrical-plans-module-tbt1ea`)
 Détail : `docs/MODULE_ELECTRIQUE.md`. **Fusionné dans `main` (demande n°11).** Format des plans **v13** (v13 : pose de gaine « cloison », symboles `derivation_mur` et `sortie_rad` ; `poseAHauteur`, `DERIVATIONS` et `tracerALongueur` dans `cheminement.js`).
 - **Moteur de câblage** `js/cablage.js` (sans écran) : conducteurs de chaque tronçon de gaine par circuit (`cablagePlan`, mémorisé), désignations, longueurs, quantités (`quantitesConducteurs`, utilisées par `materiel.js` et `quantitatif.js`), contrôles (`controlesCablage`, repris par `regles.js`, règles `cb_…`).
-- **Calques et vues** `js/calques.js` (sans écran) + `js/calquesui.js` : 12 calques, 8 vues prédéfinies, vues du plan ; visibilité intégrée à `elecVisible` / `ductVisible` / `linkVisible`, rendu (`rendu2d.js`), sélection (`hitTest`, outil Groupe).
+- **Calques et vues** `js/calques.js` (sans écran) + `js/calquesui.js` : 13 calques (dont « Gaines de VMC » depuis le 8 décembre 2026), 8 vues prédéfinies, vues du plan ; visibilité intégrée à `elecVisible` / `ductVisible` / `linkVisible`, rendu (`rendu2d.js`), sélection (`hitTest`, outil Groupe).
 - **Gestionnaire de circuits** `js/circuitsui.js` (sélections `{ t: 'circuits' }` et `{ t: 'circuit', id }` par `EXT.obj` / `EXT.insp`), filtre de plusieurs circuits `S.filt.circs` (`circsFiltre` dans `reseaux.js`).
 - **Outil « Câbler »** et propositions de raccordement `js/cablerui.js` (outils `cabler` et `propose`, dessin `EXT.cablage`).
 - **Nomenclature du tableau** `js/nomenclature.js` ; **export SVG** `js/svgexport.js` ; chapitre `plans_elec` du dossier.

@@ -34,7 +34,7 @@ dans Calque, ce qui manquait, les risques, et la façon dont le module a été i
    commande des télérupteurs, fil pilote, montée/descente des volets). Valeurs **estimées** : schéma de câblage usuel,
    à adapter au schéma réel.
 2. **Calques professionnels** (`js/calques.js`) : Architecture, Mobilier, Éclairage, Prises, Équipements spécialisés,
-   Courants faibles, Tableau, Gaines, Chemins de câbles, Circuits (liaisons et câblage), Annotations, Cotations ;
+   Courants faibles, Tableau, Gaines, Chemins de câbles, Gaines de VMC (depuis le 8 décembre 2026), Circuits (liaisons et câblage), Annotations, Cotations ;
    masquer, **verrouiller**, couleur, opacité, nom.
 3. **Vues « Plans électriques »** : Architecture, Implantation, Câblage, Éclairage, Prises, Équipements spécialisés,
    Courants faibles, Synthèse, et vues enregistrées par l'utilisateur. Une même base de données (le plan `P`),

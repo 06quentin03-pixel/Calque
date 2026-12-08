@@ -117,7 +117,7 @@ test('plan d’exemple : module « Plans électriques » (calques, vue enregistr
     const des = new Set(); for (const c of cabs) for (const t of c.troncons) des.add(t.des);
     const svg = K.avecVue('cablage', () => E.composeSVG({ lv: 'all', dims: true, names: true, areas: true, furn: true, elec: true, vue: 'cablage' }));
     const rap = U.rapportDuPlan();
-    return { v: P.v, calques: P.calques, vues: P.vues.map((v) => ({ nom: v.nom, circs: (v.circs || []).length })),
+    return { vmc: P.ducts.filter((d) => K.calqueDeGaine(d) === 'vmc').length, v: P.v, calques: P.calques, vues: P.vues.map((v) => ({ nom: v.nom, circs: (v.circs || []).length })),
       col: P.circuits.filter((c) => c.col).length, courbes: [...new Set(P.circuits.map((c) => c.courbe))], conds: [...new Set(P.circuits.map((c) => c.cond).filter(Boolean))],
       tele: P.circuits.some((c) => c.ctrl === 'telerupteur'), sc: P.elec.filter((e) => e.sc).length, fns: [...fns], des: [...des],
       nom: No.nomenclatureTableau(P, El.circNumbers(), El.rcdNumbers(), El.panelLayout()).lignes.length, svg: svg.n,
@@ -127,6 +127,7 @@ test('plan d’exemple : module « Plans électriques » (calques, vue enregistr
   });
   assert.equal(r.v, 21);
   assert.deepEqual(Object.keys(r.calques).sort(), ['cotations', 'faibles', 'mobilier']);
+  assert.ok(r.vmc >= 3, 'gaines de VMC dans leur calque');
   assert.equal(r.vues.length, 1); assert.ok(r.vues[0].circs >= 1); assert.equal(r.vueOk, true);
   assert.ok(r.col >= 1); assert.deepEqual(r.courbes.sort(), ['C', 'D']); assert.deepEqual(r.conds.sort(), ['h07vu', 'r2v']);
   assert.ok(r.tele); assert.ok(r.sc >= 2);

@@ -22,6 +22,7 @@ const CALQUES = [
   { id: 'tableau', n: 'Tableau et distribution', d: 'Tableaux, boîtes de dérivation, passages, énergie', elec: true },
   { id: 'gaines', n: 'Gaines', d: 'Gaines ICTA, tubes IRL, zones interdites', elec: true },
   { id: 'chemins', n: 'Chemins de câbles', d: 'Goulottes et chemins de câbles', elec: true },
+  { id: 'vmc', n: 'Gaines de VMC', d: 'Conduits de ventilation (VMC) entre les bouches, le groupe et la sortie', elec: true },
   { id: 'circuits', n: 'Circuits et câblage', d: 'Liaisons commandes → éclairages, conducteurs des circuits', elec: true },
   { id: 'annotations', n: 'Annotations', d: 'Textes du plan', couleur: false },
   { id: 'cotations', n: 'Cotations', d: 'Cotes des murs et cotes libres', couleur: false },
@@ -46,7 +47,7 @@ function calqueDeType(t) {
 const calqueDeElec = (e) => calqueDeType(e && e.type);
 function calqueDeGaine(d) {
   if (!d) return 'gaines';
-  if (d.sys === 'vmc') return 'specialises';
+  if (d.sys === 'vmc') return 'vmc'; // calque à part (demande du 8 décembre 2026)
   return d.kind === 'goulotte' || d.kind === 'cdc' ? 'chemins' : 'gaines';
 }
 
@@ -56,11 +57,11 @@ const TOUT = CALQUE_IDS;
 const VUES = [
   { id: 'synthese', n: 'Synthèse', d: 'Tout le projet : architecture, appareils, gaines et câblage', on: TOUT, fade: [], circ: true },
   { id: 'archi', n: 'Architecture', d: 'Plan du bâtiment seul', on: ['archi', 'mobilier', 'annotations', 'cotations'], fade: [], circ: false },
-  { id: 'implantation', n: 'Implantation', d: 'Plan d’implantation électrique : tous les appareils, sans gaines ni câblage', on: ['archi', 'mobilier', 'eclairage', 'prises', 'specialises', 'faibles', 'tableau', 'annotations', 'cotations'], fade: [], circ: true },
-  { id: 'cablage', n: 'Câblage', d: 'Plan de câblage : gaines, chemins de câbles, conducteurs par circuit', on: ['archi', 'eclairage', 'prises', 'specialises', 'faibles', 'tableau', 'gaines', 'chemins', 'circuits', 'annotations'], fade: ['archi'], circ: true },
+  { id: 'implantation', n: 'Implantation', d: 'Plan d’implantation électrique : tous les appareils, sans gaines ni câblage', on: ['archi', 'mobilier', 'eclairage', 'prises', 'specialises', 'vmc', 'faibles', 'tableau', 'annotations', 'cotations'], fade: [], circ: true },
+  { id: 'cablage', n: 'Câblage', d: 'Plan de câblage : gaines, chemins de câbles, conducteurs par circuit', on: ['archi', 'eclairage', 'prises', 'specialises', 'vmc', 'faibles', 'tableau', 'gaines', 'chemins', 'circuits', 'annotations'], fade: ['archi'], circ: true },
   { id: 'eclairage', n: 'Éclairage', d: 'Plan d’éclairage : points lumineux, commandes et liaisons', on: ['archi', 'eclairage', 'tableau', 'circuits', 'annotations', 'cotations'], fade: ['archi'], circ: true },
   { id: 'prises', n: 'Prises', d: 'Plan des prises de courant', on: ['archi', 'mobilier', 'prises', 'tableau', 'annotations', 'cotations'], fade: ['archi', 'mobilier'], circ: true },
-  { id: 'specialises', n: 'Spécialisés', d: 'Plan des équipements spécialisés : cuisson, lavage, chauffage, VMC, volets, recharge', on: ['archi', 'mobilier', 'specialises', 'tableau', 'annotations', 'cotations'], fade: ['archi', 'mobilier'], circ: true },
+  { id: 'specialises', n: 'Spécialisés', d: 'Plan des équipements spécialisés : cuisson, lavage, chauffage, VMC, volets, recharge', on: ['archi', 'mobilier', 'specialises', 'vmc', 'tableau', 'annotations', 'cotations'], fade: ['archi', 'mobilier'], circ: true },
   { id: 'faibles', n: 'Courants faibles', d: 'Plan des réseaux de communication, accès, alarme et vidéo', on: ['archi', 'faibles', 'tableau', 'annotations', 'cotations'], fade: ['archi'], circ: false },
 ];
 const VUE_BY = new Map(VUES.map((v) => [v.id, v]));

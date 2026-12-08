@@ -21,6 +21,11 @@ Avant toute modification :
 
 ---
 
+## Essai du 8 décembre 2026 (nuit) : calque « Gaines de VMC »
+1. Plan d'exemple › vue Plan › bouton des calques (« Tous les calques ») › ligne « Gaines de VMC ».
+2. Le désactiver : les conduits de VMC disparaissent, les bouches et le groupe restent (calque « Équipements spécialisés »).
+3. Le verrouiller : un conduit de VMC ne se sélectionne plus ; changer sa couleur ou l'estomper.
+
 ## Essais du 8 décembre 2026 (nuit) : contrôles des raccordements
 1. Menu › Ouvrir le plan d'exemple › Schémas › folio « Exercice : 3 erreurs de raccordement (volontaires) ».
    Toucher le fond du folio : « Contrôles du schéma » montre le court-circuit, la bobine 24 V sur du 230 V et la borne oubliée.

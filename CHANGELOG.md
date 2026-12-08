@@ -1,5 +1,10 @@
 # CHANGELOG — historique des modifications
 
+## 2026-12-08 (nuit, suite) — Calque « Gaines de VMC »
+- Demande de l'utilisateur : un calque à part pour les gaines de VMC sur le plan 2D. Nouveau calque « Gaines de VMC » (`calques.js`) : les conduits `sys: 'vmc'` y sont rangés (avant : « Équipements spécialisés ») ; ils s'affichent, se masquent, se verrouillent, s'estompent et se colorent séparément (Calques › Gaines de VMC).
+- Vues prédéfinies : le calque est affiché là où les gaines de VMC l'étaient déjà (vues qui montrent les équipements spécialisés) ; vues enregistrées et réglages des plans existants : rien ne change (calque affiché par défaut). Aucun changement du format.
+- Tests : `planselec` (13 calques, gaine de VMC dans son calque), `exemple` (gaines de VMC du plan d'exemple dans le calque), `gaines`, `selection`, `multi`, `dxf`.
+
 ## 2026-12-08 (nuit) — Contrôles des raccordements
 - `js/elecverif.js` (sans écran) : contrôles du schéma dessiné, ajoutés à « Contrôles du schéma » (panneau du folio, Listes › Contrôles) :
   - **court-circuit direct** : deux potentiels différents sur un même fil (L1 et N, L1 et L2, 24V et 0V), terre (PE) reliée à un conducteur actif ;

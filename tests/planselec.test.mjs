@@ -31,7 +31,8 @@ const ecran = (page, id) => page.evaluate(async (id) => {
 test('calques et vues (sans écran) : appartenance, vues, retour à l’affichage, nettoyage du format v12', async () => {
   const K = await import(path.join(ROOT, 'js', 'calques.js'));
   const N = await import(path.join(ROOT, 'js', 'noyau.js'));
-  assert.equal(K.CALQUES.length, 12);
+  assert.equal(K.CALQUES.length, 13);
+  assert.equal(K.calqueDeGaine({ sys: 'vmc', dia: 80 }), 'vmc', 'gaines de VMC : calque à part');
   for (const [t, c] of [['pc', 'prises'], ['pc32', 'specialises'], ['pl', 'eclairage'], ['int_vv', 'eclairage'], ['cmd_vr', 'specialises'], ['rj45', 'faibles'], ['camera', 'faibles'], ['tableau', 'tableau'], ['derivation', 'tableau'], ['rad_elec', 'specialises'], ['borne_ve', 'specialises']]) assert.equal(K.calqueDeType(t), c, t);
   assert.equal(K.calqueDeGaine({ sys: 'elec', kind: 'cdc' }), 'chemins'); assert.equal(K.calqueDeGaine({ sys: 'elec', kind: 'icta' }), 'gaines'); assert.equal(K.calqueDeGaine({ sys: 'elec' }), 'gaines');
   /* une vue est appliquée puis l'affichage d'origine revient (exports) */
@@ -73,7 +74,7 @@ test('vues et calques à l’écran : pastille, plan de câblage, verrouillage d
   await seedPlan(ctx, planV11()); await boot(page);
   assert.match(await page.$eval('#btnVue', (e) => e.textContent), /Tous les calques/);
   await page.click('#btnVue'); await wait(page, 200);
-  assert.equal(await page.locator('#calqPop .cq-li').count(), 12);
+  assert.equal(await page.locator('#calqPop .cq-li').count(), 13);
   await page.click('#calqPop >> text=Câblage'); await wait(page, 200);
   assert.match(await page.$eval('#btnVue', (e) => e.textContent), /Câblage/);
   /* verrouiller l'architecture : un mur ne se sélectionne plus ; une étape d'annulation */
