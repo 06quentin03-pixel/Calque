@@ -1,5 +1,16 @@
 # CHANGELOG — historique des modifications
 
+## 2026-12-08 (nuit) — Contrôles des raccordements
+- `js/elecverif.js` (sans écran) : contrôles du schéma dessiné, ajoutés à « Contrôles du schéma » (panneau du folio, Listes › Contrôles) :
+  - **court-circuit direct** : deux potentiels différents sur un même fil (L1 et N, L1 et L2, 24V et 0V), terre (PE) reliée à un conducteur actif ;
+  - **tension d'une bobine ou d'un récepteur** : valeur saisie (fiche du composant) comparée à ce qu'il peut recevoir d'après les étiquettes de potentiel, contacts supposés fermés ; nature alternatif / continu ; écart toléré 10 % ; « réseau 230/400 V supposé » écrit dans le message ;
+  - récepteur dont une borne ne rejoint **aucune source**, ou qui ne reçoit qu'un seul potentiel ;
+  - **moteur triphasé** auquel il manque une phase ; borne de terre d'un appareil oubliée ;
+  - **bornes oubliées** : appareil raccordé en partie.
+- Panneau d'un symbole : « Raccordement » (tension qu'il peut recevoir, constats qui le concernent).
+- Plan d'exemple : folio « Exercice : 3 erreurs de raccordement (volontaires) ».
+- Aucun changement du format (v21). Tests : `tests/elecverif.test.mjs` (6 tests) ; `schemas`, `qet`, `bibelec`, `exemple`, `architecture`, `ergonomie` : 34/34.
+
 ## 2026-12-08 (soir) — Fiches des composants (format v21)
 - **Fiches** de 39 composants génériques (disjoncteur, différentiel, contacteur, relais thermique, bouton-poussoir, arrêt d'urgence, détecteur, moteur, transformateur, automate, bornes…) : `js/bibelec.js` (sans écran) et `js/bibelecfiches.js` (textes, chargés à la demande). Deux niveaux de lecture : **Simple** (à quoi ça sert, comment ça marche, comportement en mode « Tester ») et **Détaillée** (principe, raccordement, points de vigilance, caractéristiques à relever, références de normes citées pour information, texte non consulté).
 - Chaque symbole de Calque et environ 600 symboles QElectroTech sont rattachés à leur fiche (rôle et nom) ; les symboles de haute tension et ceux qu'aucune règle ne reconnaît n'en ont pas (rien n'est deviné).

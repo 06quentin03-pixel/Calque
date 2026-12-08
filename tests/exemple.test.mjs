@@ -185,9 +185,13 @@ test('plan d’exemple : module « Plans électriques » (calques, vue enregistr
     return { modes: N.P.elec.filter((e) => e.type === 'traversee' && !e.col).map((e) => K.logementPassage(N.P, e).mode).sort(), dessus: N.P.levels[0].dessus }; });
   assert.deepEqual(pa.modes, ['couche', 'goulotte', 'libre', 'libre']); assert.equal(pa.dessus, 'chauffe');
   /* onglet « Schémas » : modèles et distribution importée du tableau, sans erreur de schéma */
-  const sc = await page.evaluate(async () => { const N = await import('./js/noyau.js'), S = await import('./js/schema.js'); const s = N.P.schemas;
-    return { n: s.folios.length, types: [...new Set(s.folios.map((f) => f.type))].sort(), err: S.controlesSchema(s).filter((x) => x.niveau === 'erreur').length, nom: S.nomenclature(s).lignes.length, bor: S.borniers(s).map((b) => b.rep), disj: s.folios.filter((f) => f.type === 'distribution').reduce((t, f) => t + f.syms.filter((y) => y.t === 'disj2').length, 0), circ: N.P.circuits.length, qet: s.folios.some((f) => f.syms.some((y) => y.t.startsWith('qet:') && y.rep === 'KA1')), car: S.nomenclature(s).lignes.filter((l) => l.car).map((l) => l.car) }; });
+  const sc = await page.evaluate(async () => { const N = await import('./js/noyau.js'), S = await import('./js/schema.js'), V = await import('./js/elecverif.js'); const s = N.P.schemas;
+    return { n: s.folios.length, types: [...new Set(s.folios.map((f) => f.type))].sort(), err: S.controlesSchema(s).filter((x) => x.niveau === 'erreur').length, racc: V.controlesRaccordements(s).map((x) => [x.niveau, s.folios[x.fi] ? s.folios[x.fi].titre : '', x.msg]), nom: S.nomenclature(s).lignes.length, bor: S.borniers(s).map((b) => b.rep), disj: s.folios.filter((f) => f.type === 'distribution').reduce((t, f) => t + f.syms.filter((y) => y.t === 'disj2').length, 0), circ: N.P.circuits.length, qet: s.folios.some((f) => f.syms.some((y) => y.t.startsWith('qet:') && y.rep === 'KA1')), car: S.nomenclature(s).lignes.filter((l) => l.car).map((l) => l.car) }; });
   assert.ok(sc.n >= 6); assert.ok(sc.qet, 'symboles QElectroTech (bobine et contact KA1)'); assert.ok(sc.car.includes('In 2 A · courbe C · 1P+N') && sc.car.includes('Uc 230 V · alternatif (~)'), 'caractéristiques saisies (fiches des composants) : ' + sc.car.join(' / ')); assert.deepEqual(sc.types, ['developpe', 'distribution', 'principe']);
+  /* contrôles des raccordements : seules les erreurs volontaires du folio d'exercice */
+  const ex = sc.racc.filter((x) => /^Exercice/.test(x[1]));
+  assert.deepEqual(sc.racc.filter((x) => !/^Exercice/.test(x[1]) && x[0] !== 'suggestion'), [], 'aucun constat hors du folio d’exercice');
+  assert.equal(ex.filter((x) => x[0] === 'erreur').length, 2, JSON.stringify(ex)); assert.ok(ex.some((x) => /court-circuit/.test(x[2])) && ex.some((x) => /24 V = \(valeur saisie\) mais alimentée en 230 V ~/.test(x[2])) && ex.some((x) => /non raccordée/.test(x[2])));
   assert.equal(sc.err, 0); assert.ok(sc.nom >= 15); assert.ok(sc.bor.includes('X1')); assert.equal(sc.disj, sc.circ); assert.notEqual(r.global, 'conforme', 'jamais de conformité globale');
   assert.deepEqual(errors, []);
   await ctx.close();

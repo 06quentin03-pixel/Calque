@@ -100,6 +100,7 @@ Mise à jour : 9 novembre 2026 (export DXF, quantitatif et chiffrage).
 | `schemasymboles.js` | Symboles des schémas électriques (inspirés de la CEI 60617) : bornes, boîte, rôle (bobine, contact, borne, potentiel, renvoi), préfixe de repère, dessin en mm ; rotation et miroir | oui |
 | `schemaqet.js` | Symboles de la collection QElectroTech (CC BY 3.0) : déclarés dans `SYM_BY` au chargement (catalogue `qetindex.js`), dessins `qet/<catégorie>.js` chargés à la demande, recherche, attribution | oui |
 | `bibelec.js` | Composants de la bibliothèque électrique : fiches, rattachement des symboles, caractéristiques à relever et saisies (`s.car`, v21), texte court pour la nomenclature | oui |
+| `elecverif.js` | Contrôles des raccordements des schémas : courts-circuits, terre, tension des bobines et récepteurs, phases d'un moteur, bornes oubliées | oui |
 | `bibelecfiches.js` | Textes des fiches des composants (simple / détaillée), chargés à la demande | oui |
 | `schemabiblio.js` | Bibliothèque unique des symboles de schéma : familles communes à Calque et QElectroTech, sous-familles, recherche | oui |
 | `qetindex.js`, `qet/*.js` | Fichiers **générés** par `outils/qet2calque.mjs` (ne pas modifier à la main) : catalogue et dessins des symboles QElectroTech | oui |

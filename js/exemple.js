@@ -603,6 +603,16 @@ function schemasExemple() {
     if (/\/disjonct_m_1f$/.test(s.t)) s.car = { in: ex(2), courbe: ex('C'), poles: ex('1P+N') };
     if (/\/bobine3$/.test(s.t)) s.car = { uc: ex(230), nat: ex('alternatif (~)') };
   }
+  /* contrôles des raccordements (8 décembre 2026) : folio d'EXERCICE avec trois erreurs volontaires, signalées dans
+     « Contrôles du schéma » : bobine 24 V = (valeur d'exemple saisie) alimentée en 230 V ~, étiquette N posée sur le fil L
+     (court-circuit), fil du retour de la lampe effacé (borne non raccordée) */
+  const fx = appliquerModele(sch, 'relais_qet');
+  fx.titre = 'Exercice : 3 erreurs de raccordement (volontaires)';
+  for (const s of fx.syms) if (/\/bobine3$/.test(s.t)) s.car = { uc: ex(24), nat: ex('continu (=)') };
+  const pl = fx.syms.find((s) => s.t === 'pot' && s.num === 'L' && s.x === 60);
+  fx.syms.push({ id: 'sxN', t: 'pot', x: pl.x, y: pl.y, rot: pl.rot, num: 'N' });
+  fx.fils = fx.fils.filter((w) => !(w.pts[0].x === 120 && w.pts[0].y === 120));
+  fx.textes.push({ id: 'txEx', x: 200, y: 60, s: 'Exercice : ce folio contient 3 erreurs volontaires. Touchez le fond du folio : « Contrôles du schéma ».', taille: 3.5 });
   const inst = P.install || {};
   depuisTableau(sch, P, { reperes: circNumbers(), arrivee: `Arrivée : disjoncteur de branchement ${agcpLabel(inst.kva, inst.reseau)} (${inst.kva} kVA, valeurs estimées)` });
 }

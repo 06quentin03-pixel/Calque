@@ -10,6 +10,7 @@ import * as SC from './schema.js';
 import * as QQ from './schemaqet.js';
 import * as BI from './schemabiblio.js';
 import * as BE from './bibelec.js';
+import * as EVF from './elecverif.js';
 import * as SIM from './simulation.js';
 import { commit } from './interaction.js';
 import { body, btn, btns, closeModal, h, inspHead, kv, openModal, sec, textField, toast } from './interface.js';
@@ -498,7 +499,7 @@ function folioInsp(f) {
   const fs = sch().folios, i = SU.fi;
   const typ = h('select', { class: 'txt', id: 'sch-ftype', 'aria-label': 'Type de folio' }, Object.entries(SC.TYPES_FOLIO).map(([k, n]) => h('option', { value: k, selected: f.type === k }, n)));
   typ.addEventListener('change', () => { f.type = typ.value; commit(); majBarre(); dessiner(); });
-  const ctl = SC.controlesSchema(sch());
+  const ctl = EVF.controlerTout(sch());
   return [inspHead(`Folio ${i + 1} / ${fs.length}`, SC.TYPES_FOLIO[f.type] || ''), body(
     sec('Titre', textField(null, f.titre, (v) => { f.titre = v.trim() || f.titre; commit(); majBarre(); dessiner(); }, { id: 'sch-ftitre', ph: 'Titre du folio' })),
     sec('Type', typ),
@@ -540,6 +541,11 @@ function symInsp(s) {
   /* renvois croisés */
   if (d.role === 'bobine' && s.rep) { const a = app.get(s.rep); parts.push(sec('Contacts de cet appareil', a && a.contacts.length ? h('div', { class: 'list' }, a.contacts.map((e) => h('button', { type: 'button', class: 'li', style: 'width:100%;border:0;background:transparent;text-align:left', onclick: () => allerFolio(e.fi, e.s.id) }, h('span', null, `${e.d.type === 'P' ? 'Puissance' : (e.num || []).join('-') + ' ' + e.d.type}`), h('span', { class: 'v' }, e.pos)))) : h('p', { class: 'note' }, 'Aucun contact : posez un contact et donnez-lui le repère ' + s.rep + '.'))); }
   if (d.role === 'contact' && s.rep) { const a = app.get(s.rep), b = a && (a.bobines[0] || a.autres[0]); parts.push(sec('Appareil', b ? btns(btn(`${b.d.n} ${s.rep} : ${b.pos}`, () => allerFolio(b.fi, b.s.id), 'sm')) : h('p', { class: 'note', style: 'color:var(--bad)' }, `Aucune bobine ${s.rep} : renvoi impossible.`))); }
+  /* contrôles des raccordements (elecverif.js) : tension reçue, constats qui concernent ce symbole */
+  const alim = EVF.alimentationDe(S0, s), ctlS = EVF.controlesRaccordements(S0).filter((x) => x.sym === s.id);
+  if (alim.length || ctlS.length) parts.push(sec('Raccordement', alim.length ? kv([['Peut recevoir', alim.join(' ou ')]]) : null,
+    ctlS.length ? h('div', { class: 'ev-list' }, ctlS.map((x) => h('div', { class: 'ev-chk garder ' + (x.niveau === 'erreur' ? 'err' : x.niveau === 'avertissement' ? 'warn' : 'info') }, h('span', { class: 'ic' }, x.niveau === 'suggestion' ? 'i' : '!'), h('span', { class: 'tx' }, x.msg)))) : null,
+    h('p', { class: 'note' }, 'D’après les étiquettes de potentiel et les valeurs saisies, contacts supposés fermés. Constat de Calque, pas une vérification réglementaire.')));
   parts.push(sec('Orientation', btns(btn('Tourner 90°', () => tourner(90), 'sm'), btn('Miroir', miroir, 'sm'))));
   if (d.qet) parts.push(h('p', { class: 'note' }, QQ.attribution(d)));
   parts.push(sec(null, btns(btn('Dupliquer', dupliquerSel, 'sm'), btn('Supprimer', supprimerSel, 'sm danger'))));
@@ -645,7 +651,7 @@ function ouvrirListes(onglet) {
     h('h3', null, 'Quantités'), table(['Appareil', 'Quantité'], n.quantites.map((q) => h('tr', null, h('td', null, q.appareil), h('td', null, String(q.n)))))]; }
   else if (onglet === 'bor') { const b = SC.borniers(S0, eq); corps = b.length ? b.map((x) => [h('h3', null, `Bornier ${x.rep} (${x.bornes.length} bornes)`), table(['Borne', 'Potentiel', 'Désignation', 'Folio'], x.bornes.map((r) => h('tr', null, h('td', null, h('b', null, r.num)), h('td', null, h('span', { class: 'sch-net' }, r.potentiel)), h('td', null, r.des || '—'), h('td', null, r.pos))))]).flat() : [h('p', { class: 'note' }, 'Aucune borne : posez des « Bornes de bornier » (catégorie Bornes et renvois).')]; }
   else if (onglet === 'fils') { const l = SC.listeFils(S0, eq); corps = [table(['Fil', 'Relie', 'Folios'], l.map((x) => h('tr', null, h('td', null, h('span', { class: 'sch-net' }, x.nom)), h('td', null, x.connexions.join(' · ') || '—'), h('td', null, x.folios.join(', ')))))]; }
-  else { const c = SC.controlesSchema(S0); corps = c.length ? [h('div', { class: 'ev-list' }, c.map((x) => h('div', { class: 'ev-chk ' + (x.niveau === 'erreur' ? 'err' : x.niveau === 'avertissement' ? 'warn' : 'info') }, h('span', { class: 'ic' }, x.niveau === 'suggestion' ? 'i' : '!'), h('span', { class: 'tx' }, h('span', { class: 'ci-niv ' + x.niveau }, x.niveau), x.msg), x.sym != null ? btn('Voir', () => aller(x.fi, x.sym), 'sm') : null)))] : [h('p', { class: 'note' }, 'Aucun constat.')]; }
+  else { const c = EVF.controlerTout(S0); corps = c.length ? [h('div', { class: 'ev-list' }, c.map((x) => h('div', { class: 'ev-chk ' + (x.niveau === 'erreur' ? 'err' : x.niveau === 'avertissement' ? 'warn' : 'info') }, h('span', { class: 'ic' }, x.niveau === 'suggestion' ? 'i' : '!'), h('span', { class: 'tx' }, h('span', { class: 'ci-niv ' + x.niveau }, x.niveau), x.msg), x.sym != null ? btn('Voir', () => aller(x.fi, x.sym), 'sm') : null)))] : [h('p', { class: 'note' }, 'Aucun constat.')]; }
   openModal('Listes du schéma', h('div', { class: 'seg' }, tab('nom', 'Nomenclature'), tab('bor', 'Borniers'), tab('fils', 'Fils'), tab('ctl', 'Contrôles')), ...corps,
     h('p', { class: 'note' }, 'Calculées depuis les folios : toute modification du schéma s’y reporte. Constats de Calque, pas une vérification réglementaire.'));
   const m = $('#modal'); if (m) m.style.width = 'min(860px, calc(100vw - 32px))';
