@@ -147,7 +147,8 @@ if (cv) {
     }
     if (ptrs.size > 2) return;
     const w = monde(p);
-    if ((S.pencil && e.pointerType === 'touch') || e.button === 1) { geste = panGeste(p, (w2) => { if (SU.tool === 'select') { SU.sel.clear(); majInsp(); dessiner(); } }); return; }
+    /* réglage Apple Pencil : le doigt déplace la feuille, sauf en mode Tester où il actionne boutons et interrupteurs (testDown déplace la feuille ailleurs) */
+    if ((S.pencil && e.pointerType === 'touch' && !SU.test) || e.button === 1) { geste = panGeste(p, (w2) => { if (SU.tool === 'select') { SU.sel.clear(); majInsp(); dessiner(); } }); return; }
     geste = outilDown(w, p, e);
   });
   cv.addEventListener('pointermove', (e) => {
@@ -219,6 +220,14 @@ function attendreBobine(c) {
   SU.attente = c && n ? c.id : null;
   if (c && !n) toast('Aucune bobine pour ce contact : posez d’abord la bobine (relais KA, contacteur KM…), puis touchez-la.');
   majHint(); dessiner();
+}
+/* alimentation ou transformateur : étiquettes L et N posées sur les bornes d'entrée, tournées vers l'extérieur (9 décembre 2026) */
+function brancherSecteur(s) {
+  const f = folio(), bs = bornesDe(s); if (!f || bs.length < 2) return;
+  const sens = (b) => { const dx = b.x - s.x, dy = b.y - s.y; return Math.abs(dy) >= Math.abs(dx) ? (dy < 0 ? 270 : 90) : (dx < 0 ? 180 : 0); };
+  ['L', 'N'].forEach((num, i) => f.syms.push({ id: 'sy' + Math.random().toString(36).slice(2, 9), t: 'pot', x: bs[i].x, y: bs[i].y, rot: sens(bs[i]), num }));
+  commit(); majInsp(); dessiner();
+  toast(`${s.rep || 'Alimentation'} branchée sur le secteur (L et N). Touchez « Tester » pour l’essayer.`);
 }
 const INVERSE = { contact_no: 'contact_nf', contact_nf: 'contact_no', contact_tno: 'contact_tnf', contact_tnf: 'contact_tno' };
 function inverserContact(s) { const t = s && INVERSE[s.t]; if (!t) return; s.t = t; commit(); majInsp(); dessiner(); toast(`${SYM_BY.get(t).n}.`); }
@@ -629,6 +638,9 @@ function symInsp(s) {
   /* associer en touchant la bobine ; inverser NO ↔ NF */
   if (d.role === 'contact') parts.splice(1, 0, sec('Bobine', btns(btn(s.rep ? 'Changer de bobine (A)' : 'Associer à une bobine (A)', () => attendreBobine(s), s.rep ? 'sm' : 'sm pri'), INVERSE[s.t] ? btn(`Inverser en ${SYM_BY.get(INVERSE[s.t]).type} (I)`, () => inverserContact(s), 'sm') : null),
     h('p', { class: 'note' }, s.rep ? `Associé à ${s.rep}.` : 'Pas encore associé : touchez « Associer », puis la bobine encadrée en vert.')));
+  /* alimentation, transformateur : entrée L / N pas encore raccordée → un bouton pose les deux étiquettes */
+  if ((s.t === 'alim' || s.t === 'transfo') && !eq.parBorne.get(`${s.id}:0`) && !eq.parBorne.get(`${s.id}:1`)) parts.splice(1, 0, sec('Alimentation', btns(btn('Brancher sur le secteur (L et N)', () => brancherSecteur(s), 'sm pri')),
+    h('p', { class: 'note' }, 'Pose les étiquettes L et N sur les deux bornes d’entrée : en mode Tester, le courant part de là.')));
   /* bobine : poser directement un contact de cet appareil */
   if (d.role === 'bobine' && s.rep && contactsDeBobine(d).length) parts.splice(1, 0, sec('Ajouter un contact', btns(...contactsDeBobine(d).map(([t, n]) => btn(n, () => poserContactDe(s, t), 'sm'))),
     h('p', { class: 'note' }, `Le contact posé appartient directement à ${s.rep}.`)));

@@ -125,18 +125,23 @@ function equipotentielles(sch) {
   const g = (k) => { const r = find(k); if (!groupes.has(r)) groupes.set(r, { fils: [], membres: [], pots: new Set(), folios: new Set(), nums: [] }); return groupes.get(r); };
   sch.folios.forEach((f, fi) => { for (const w of f.fils) { const fk = filsKeys.get(w.id); if (!fk) continue; const G = g(fk.k); G.fils.push(w.id); G.folios.add(fi); if (w.num) G.nums.push(String(w.num)); } });
   for (const b of bornes) { const G = g(b.k); G.membres.push(b); G.folios.add(b.fi); const d = SYM_BY.get(b.sym.t); if ((d.role === 'pot' || d.role === 'renvoi') && b.sym.num) G.pots.add(String(b.sym.num).trim()); }
-  const nets = [...groupes.values()].filter((G) => G.fils.length);
+  /* liaisons : par fil, ou bornes posées l'une sur l'autre sans fil (étiquette de potentiel sur une borne, symboles accolés — 9 décembre 2026) ;
+     ces liaisons sans fil viennent après les autres et ne prennent pas de numéro automatique (numéros des fils inchangés) */
+  const accoles = (G) => !G.fils.length && new Set(G.membres.map((m) => m.sym.id)).size >= 2;
+  const nets = [...groupes.values()].filter((G) => G.fils.length), sansFil = [...groupes.values()].filter(accoles);
   /* noms : potentiel nommé, sinon numéro imposé sur un fil, sinon numéro automatique par folio (301, 302…) */
   const parFolio = new Map();
   const premierPoint = (G) => { let best = null; for (const fid of G.fils) for (const f of sch.folios) { const w = f.fils.find((x) => x.id === fid); if (w) for (const p of w.pts) if (!best || p.x < best.x - 0.01 || (Math.abs(p.x - best.x) < 0.01 && p.y < best.y)) best = p; } return best || { x: 0, y: 0 }; };
   nets.sort((a, b) => Math.min(...a.folios) - Math.min(...b.folios) || premierPoint(a).x - premierPoint(b).x || premierPoint(a).y - premierPoint(b).y);
   const out = [], parFil = new Map(), parBorne = new Map();
-  for (const G of nets) {
+  const nomBorne = (m) => { const d = SYM_BY.get(m.sym.t); return `${m.sym.rep || d.n}:${(d.bornes[m.borne] && d.bornes[m.borne].n) || m.borne + 1}`; };
+  for (const G of [...nets, ...sansFil]) {
     let nom, auto = false;
     if (G.pots.size) nom = [...G.pots].sort()[0];
+    else if (!G.fils.length) { const m = G.membres.find((x) => !['pot', 'renvoi'].includes(SYM_BY.get(x.sym.t).role)) || G.membres[0]; nom = nomBorne(m); auto = true; }
     else if (G.nums.length) nom = G.nums.sort()[0];
     else { const fi = Math.min(...G.folios); const k = (parFolio.get(fi) || 0) + 1; parFolio.set(fi, k); nom = String((fi + 1) * 100 + k); auto = true; }
-    const n = { id: 'n' + out.length, nom, auto, fils: G.fils, membres: G.membres, folios: [...G.folios].sort((a, b) => a - b) };
+    const n = { id: 'n' + out.length, nom, auto, sansFil: !G.fils.length, fils: G.fils, membres: G.membres, folios: [...G.folios].sort((a, b) => a - b) };
     out.push(n);
     for (const fid of G.fils) parFil.set(fid, n);
     for (const m of G.membres) parBorne.set(`${m.sym.id}:${m.borne}`, n);
@@ -181,7 +186,7 @@ function borniers(sch, eq) {
 function listeFils(sch, eq) {
   eq = eq || equipotentielles(sch);
   const app = appareils(sch);
-  return eq.nets.map((n) => {
+  return eq.nets.filter((n) => !n.sansFil).map((n) => {
     const pts = [];
     for (const m of n.membres) {
       const d = SYM_BY.get(m.sym.t); if (!d || d.role === 'pot' || d.role === 'renvoi') continue;

@@ -165,6 +165,7 @@ Conséquence : les contrôles In ≤ Iz, chute de tension maximale et pouvoir de
 - Onglet Chantier : masqué tant que `S.chantier` est éteint ; `setView('chantier')` allume le réglage. Plus d'onglet Calculs (Menu).
 - Plantage corrigé : `schemaui.js` (survol / toucher sans folio).
 - Contacts : `SU.attente` (contact qui attend sa bobine), `bobinesPour`, `associer`, `attendreBobine`, `SU.repImpose` (« Ajouter un contact » d'une bobine), `inverserContact` (`schemaui.js`). Le moteur `schema.js` n'a pas changé (`repereNouveau` reste utilisé pour les autres symboles).
+- Schémas (soir) : en mode Tester, le doigt actionne les commandes même avec `S.pencil` ; `equipotentielles` relie les bornes accolées sans fil (`n.sansFil`, sans numéro automatique, hors `listeFils`) ; `brancherSecteur` (`schemaui.js`).
 - Pavé tactile : `typeMolette(e)` → 'pince' | 'pave' | 'souris', `zoomPince`, `brancherPincementMac` (`noyau.js`), utilisés par le plan (`interaction.js`), les schémas et la 3D (`v3Wheel`).
 
 ## Tests

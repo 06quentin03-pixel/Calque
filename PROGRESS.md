@@ -1,4 +1,5 @@
 ## 9 décembre 2026 — Onglets simplifiés, « Créer un schéma »
+- Soir : mode Tester au doigt avec le réglage Apple Pencil (l'automaintien ne pouvait pas s'essayer au doigt), étiquette posée sur une borne = reliée, bouton « Brancher sur le secteur (L et N) ». Tests : `automaintien` (4). Branche `claude/automaintien-secteur-6293`.
 - Suite : contact associé en touchant sa bobine, « Ajouter un contact » sous une bobine, inverser NO ↔ NF, touches A I D M ; pavé tactile (Mac, Windows) : deux doigts = déplacer (3D : tourner), pincer = zoomer. Tests : `contacts` (2), `pavetactile` (2).
 - Plantage de l'onglet Schémas d'un nouveau plan corrigé (survol de la feuille sans folio).
 - En haut : Plan, 3D, Tableau, Schémas ; mode chantier en réglage marche/arrêt (Menu › Réglages) ; calculs par Menu › Comprendre les calculs.

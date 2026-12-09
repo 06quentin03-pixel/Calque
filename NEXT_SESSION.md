@@ -23,7 +23,12 @@ Avant toute modification :
 
 ---
 
-## Essais du 9 décembre 2026 : onglets simplifiés et « Créer un schéma » (branche `claude/schemas-sans-plan-9665`, à fusionner)
+## Essais du 9 décembre 2026 (soir) : mode Tester au doigt, « Brancher sur le secteur » (branche `claude/automaintien-secteur-6293`)
+1. Schémas : toucher une alimentation G1 dont l'entrée n'est pas raccordée › « Brancher sur le secteur (L et N) ».
+2. Tester : appuyer au doigt sur le bouton marche (S2), lâcher : le contacteur reste enclenché (automaintien) ; le bouton arrêt (S1) l'arrête.
+3. Une étiquette de potentiel posée directement sur une borne (sans fil) est reliée.
+
+## Essais du 9 décembre 2026 : onglets simplifiés et « Créer un schéma » (branche `claude/schemas-sans-plan-9665`, fusionnée)
 1. En haut : Plan, 3D, Tableau, Schémas. Plus d'onglets Chantier ni Calculs.
 2. Menu (⋯) › Nouveau plan › onglet Schémas : passer le doigt ou la souris sur la feuille grise → plus de bandeau « Un problème inattendu ».
 3. Menu › Réglages › **Mode chantier** : allumé → l'onglet Chantier apparaît et s'ouvre ; éteint → il disparaît, retour au plan.
