@@ -16,16 +16,18 @@ Elle fonctionne **hors ligne**, sans compte, sans abonnement et sans serveur. El
 
 ## Ce que fait Calque
 
-L'application a six onglets.
+En haut de l'écran : quatre onglets (Plan, 3D, Tableau, Schémas). Le **mode chantier** s'allume dans Menu › Réglages (bouton marche/arrêt) : l'onglet Chantier apparaît alors. Les **calculs expliqués** s'ouvrent par Menu › Comprendre les calculs. **Menu › Créer un schéma** crée un schéma électrique seul, sans plan du bâtiment (on peut lui ajouter un plan plus tard).
 
 | Onglet | Contenu |
 |---|---|
 | **Plan** | Murs, cloisons (composition couche par couche), portes et fenêtres, pièces, mobilier et électroménager intégré, escaliers, toits et terrasses ; symboles électriques, circuits, gaines et cheminements, VMC, câbles RJ45, bus KNX ; calques et vues, cotes, textes, outil Mesurer, sélection multiple ; fond de plan (image, PDF, DXF) et import IFC |
 | **3D** | Maquette WebGL construite à partir du même plan : gaines et chemins de câbles, câbles des circuits, toits, coupes, murs transparents |
 | **Tableau** | Tableau électrique généré, schéma unifilaire, coffret, fiche de calcul de chaque circuit, bilan de puissance et équilibrage des phases, contrôle NF C 15-100, cheminements et longueurs, quantitatif et chiffrage |
-| **Chantier** | Cases « posé », réserves, annotations au Pencil, photos localisées |
+| **Chantier** (mode à allumer dans le Menu) | Cases « posé », réserves, annotations au Pencil, photos localisées |
 | **Schémas** | Folios A3 : environ 1 300 symboles (Calque et collection QElectroTech), repères, renvois croisés, borniers, nomenclature, fiches des composants, contrôles des raccordements, mode « Tester » qui simule le schéma |
-| **Calculs** | Chaque calcul fait par Calque expliqué : à quoi il sert, la formule, le sens des lettres, un essai en direct |
+| **Calculs** (Menu › Comprendre les calculs) | Chaque calcul fait par Calque expliqué : à quoi il sert, la formule, le sens des lettres, un essai en direct |
+
+Sur ordinateur, le pavé tactile (Mac, Windows) est reconnu : glisser à deux doigts déplace la vue (en 3D : tourne autour), pincer zoome. Dans Schémas, un contact s'associe à sa bobine en touchant la bobine.
 
 Autres fonctions : variantes (économique, standard, haut de gamme…), concepteur d'éclairage (fichiers IES / LDT), déperditions thermiques et note de calcul du chauffage, chauffe-eau, piscine, assistant « Où en est mon projet ? ».
 Exports : dossier PDF, PDF à l'échelle, PNG, SVG, DXF, CSV.

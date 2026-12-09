@@ -142,6 +142,38 @@ function loadSettings() {
 const LAYERS_CH = { saved: null };
 function saveSettings() { try { const o = LAYERS_CH.saved ? Object.assign({}, S, { layers: LAYERS_CH.saved }) : S; localStorage.setItem('calque.settings', JSON.stringify(o)); } catch (e) { } }
 
+/* ---------- molette ou pavé tactile (Mac, Windows) — 9 décembre 2026 ----------
+   'pince'  : pincer sur le pavé tactile (le navigateur ajoute Ctrl) ou Ctrl / ⌘ + molette → zoomer ;
+   'pave'   : glisser à deux doigts sur le pavé tactile → déplacer la vue (en 3D : tourner autour) ;
+   'souris' : molette d'une souris → réglage S.molette (zoomer par défaut, ou faire défiler).
+   Chrome, Edge et Safari donnent pour le pavé wheelDeltaY = −3 × deltaY ; une molette donne des pas de 120. Sinon (Firefox) : défilement
+   en lignes = souris ; de côté, fractionnaire ou petit = pavé. L'élan du pavé (après avoir levé les doigts) reste un geste de pavé. */
+let paveJusqua = 0;
+function typeMolette(e, maintenant) {
+  if (e.ctrlKey || e.metaKey) return 'pince';
+  const t = maintenant != null ? maintenant : typeof performance !== 'undefined' ? performance.now() : Date.now(); // maintenant : pour les tests
+  const wy = e.wheelDeltaY || 0, wx = e.wheelDeltaX || 0;
+  let pave;
+  if ((wy && wy === -3 * e.deltaY) || (!wy && wx && wx === -3 * e.deltaX)) pave = true;
+  else if (e.deltaMode === 1 || e.deltaMode === 2) pave = false;
+  else if (e.deltaX !== 0 && !e.shiftKey) pave = true;
+  else if ((wy && wy % 120 === 0) || (!wy && wx && wx % 120 === 0)) pave = false;
+  else pave = !Number.isInteger(e.deltaY) || Math.abs(e.deltaY) < 50;
+  if (!pave && e.deltaMode === 0 && t < paveJusqua) pave = true;
+  if (pave) paveJusqua = t + 400;
+  return pave ? 'pave' : 'souris';
+}
+/* facteur de zoom d'un pincement (ou Ctrl + molette, limité pour ne pas sauter) */
+const zoomPince = (e) => Math.exp(-clamp(e.deltaY * (e.deltaMode === 1 ? 40 : 1), -60, 60) * 0.012);
+/* Safari sur Mac : le pincement du pavé arrive en « gesture » (pas en molette). Ignoré sur iPad (écran tactile : déjà géré par les doigts). */
+function brancherPincementMac(el, onZoom) {
+  if (!el || typeof window === 'undefined' || !('GestureEvent' in window) || navigator.maxTouchPoints > 0) return;
+  let s0 = 1;
+  el.addEventListener('gesturestart', (e) => { e.preventDefault(); s0 = 1; });
+  el.addEventListener('gesturechange', (e) => { e.preventDefault(); const r = el.getBoundingClientRect(); onZoom(e.clientX - r.left, e.clientY - r.top, e.scale / s0); s0 = e.scale; });
+  el.addEventListener('gestureend', (e) => e.preventDefault());
+}
+
 /* ---------- modèle ---------- */
 let P = null;          // plan courant
 const IDX = { nodes: new Map(), walls: new Map(), openings: new Map(), items: new Map(), elec: new Map(), rooms: new Map(), dims: new Map(), texts: new Map(), levels: new Map(), ducts: new Map(), zones: new Map(), surfaces: new Map() };
@@ -263,5 +295,5 @@ function setP(v) { P = v; }
 export { PIECES_EXT, estExterieure, horsHabitation };
 export { $, $$, C, DEG, EXT, LAYERS_CH, GEO, IDX, NF, NF0, NF1, NF2, NFc, P, PLAN_VERSION, S, bboxOf, blankPlan, clamp, climbHeight, distToEdges,
   LISTES_PLAN, txtCal, txtSec, fmtArea, fmtLen, fmtLenU, inPoly, isNum, labelPoint, levelAbove, levelBelow, levelOf, levelsSorted, lineX,
-  loadSettings, nodeOf, normalizePlan, polyArea, polyPerim, projSeg, saveSettings, segX, setGEO, setP, snapTo, touch,
+  brancherPincementMac, typeMolette, zoomPince, loadSettings, nodeOf, normalizePlan, polyArea, polyPerim, projSeg, saveSettings, segX, setGEO, setP, snapTo, touch,
   ui, uid, vadd, vang, vcrs, vdir, vdist, vdot, vlen, vmid, vmul, vnorm, vperp, vsub };

@@ -1,6 +1,6 @@
 /* Calque — module « vue3d » : vue 3D : moteur WebGL 2 intégré.
    Module JavaScript natif (aucune compilation). Les dépendances sont importées explicitement ci-dessous. */
-import { $, C, DEG, IDX, NF1, P, S, estExterieure, touch, bboxOf, clamp, climbHeight, distToEdges, fmtArea, fmtLenU, inPoly, labelPoint,
+import { $, C, DEG, IDX, NF1, P, S, brancherPincementMac, typeMolette, zoomPince, estExterieure, touch, bboxOf, clamp, climbHeight, distToEdges, fmtArea, fmtLenU, inPoly, labelPoint,
   levelAbove, levelBelow, levelOf, levelsSorted, nodeOf, saveSettings, ui, vadd, vdist, vlen, vmid, vmul, vnorm, vperp,
   vsub } from './noyau.js';
 import { geo, roomOfLabel } from './geometrie.js';
@@ -1543,6 +1543,15 @@ function v3Pan(dx, dy) {
 function v3Strafe(dx) { const cy = Math.cos(CAM.yaw), sy = Math.sin(CAM.yaw), k = -dx * 1.2; CAM.eye[0] += -sy * k; CAM.eye[2] += cy * k; }
 function v3Wheel(e) {
   e.preventDefault(); if (!R3.ok) return;
+  /* pavé tactile (Mac, Windows) : glisser à deux doigts = tourner autour (Maj : déplacer ; en visite : regarder) ; pincer = zoomer */
+  const tm = typeMolette(e);
+  if (tm === 'pave') {
+    if (v3o().mode === 'visit') { CAM.yaw += e.deltaX * 0.004; CAM.pitch = clamp(CAM.pitch - e.deltaY * 0.004, -1.35, 1.35); }
+    else if (e.shiftKey) v3Pan(-e.deltaX, -e.deltaY);
+    else { CAM.th -= e.deltaX * 0.006; CAM.ph = clamp(CAM.ph + e.deltaY * 0.005, 0.06, 1.5); }
+    v3Req(); return;
+  }
+  if (tm === 'pince' && v3o().mode !== 'visit') { CAM.D = clamp(CAM.D / zoomPince(e), 60, 40000); v3Req(); return; }
   if (v3o().mode === 'visit') { const step = -e.deltaY * 0.6, cy = Math.cos(CAM.yaw), sy = Math.sin(CAM.yaw); CAM.eye[0] += cy * step; CAM.eye[2] += sy * step; }
   else CAM.D = clamp(CAM.D * Math.exp(e.deltaY * 0.0012), 60, 40000);
   v3Req();
@@ -1672,6 +1681,7 @@ function v3Show() {
     cv3.addEventListener('pointerdown', v3Down); cv3.addEventListener('pointermove', v3Move);
     cv3.addEventListener('pointerup', v3Up); cv3.addEventListener('pointercancel', v3Up);
     cv3.addEventListener('wheel', v3Wheel, { passive: false });
+    brancherPincementMac(cv3, (x, y, k) => { if (v3o().mode !== 'visit') { CAM.D = clamp(CAM.D / k, 60, 40000); v3Req(); } });
     cv3.addEventListener('contextmenu', (e) => e.preventDefault());
     v3JoyBind($('#v3joy'));
     new ResizeObserver(() => v3Req()).observe($('#view3d'));

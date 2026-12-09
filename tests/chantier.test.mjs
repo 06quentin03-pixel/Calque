@@ -74,7 +74,9 @@ for (const vp of [{ width: 1180, height: 820 }, { width: 820, height: 1180 }, { 
   test(`mode chantier ${vp.width}×${vp.height} : plan simplifié, outils visibles, sans défilement horizontal`, async () => {
     const { ctx, page, errors } = await fresh({ viewport: vp, touch: vp.width < 1000 });
     await boot(page);
-    await page.click('.vtab[data-view="chantier"]'); await wait(page, 400);
+    /* le mode chantier s'allume dans Menu › Réglages (9 décembre 2026) : l'onglet Chantier apparaît et s'ouvre */
+    await page.click('#btnMenu'); await page.click('#menuPop [role=switch]:has-text("Mode chantier")'); await wait(page, 400);
+    assert.equal(await page.locator('.vtab[data-view="chantier"]').isVisible(), true);
     const r = await page.evaluate(() => ({
       tb: getComputedStyle(document.getElementById('toolbarCh')).display, tp: getComputedStyle(document.getElementById('toolbar')).display,
       sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
@@ -104,7 +106,7 @@ test('mode chantier : posé au doigt, réserve, annotation au stylet, photo dans
     N.P.elec.push({ id: 'e1', lv: 'L0', type: 'pc', x: 300, y: 200, rot: 0, h: 30, cid: 'c1' });
     N.touch(); I.commit(); I.fitView();
   });
-  await page.click('.vtab[data-view="chantier"]'); await wait(page, 400);
+  await page.evaluate(() => import('./js/onglets.js').then((m) => m.activerChantier(true))); await wait(page, 400);
   const box = await canvasBox(page);
   const toScreen = (p) => page.evaluate(async (p) => { const R = await import('./js/rendu2d.js'); return { x: p.x * R.V.s + R.V.ox, y: p.y * R.V.s + R.V.oy }; }, p);
   // 1. outil « Posé » : un toucher sur la prise

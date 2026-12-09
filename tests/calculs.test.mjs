@@ -41,7 +41,8 @@ test('écran : onglet « Calculs » (fiches, essai, recherche, familles), en pay
     await boot(page);
     await page.evaluate(async () => { const S = await import('./js/stockage.js'); await S.openSample(); });
     await wait(page, 500);
-    await page.click('.vtab[data-view="calculs"]'); await wait(page, 300);
+    /* les calculs s'ouvrent par le Menu (9 décembre 2026) */
+    await page.click('#btnMenu'); await page.click('#menuPop button:has-text("Comprendre les calculs")'); await wait(page, 300);
     const n = await page.evaluate(async () => (await import('./js/formules.js')).FORMULES.length);
     assert.equal(await page.locator('#calculsView article.cf').count(), n);
     assert.equal(await page.locator('#main').isVisible(), false);
@@ -62,8 +63,8 @@ test('écran : onglet « Calculs » (fiches, essai, recherche, familles), en pay
     assert.equal(await page.locator('#calculsView article.cf').count(), await page.evaluate(async () => (await import('./js/formules.js')).FORMULES.filter((x) => x.fam === 'thermique').length));
     /* pas de défilement horizontal de la page */
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    /* retour au plan */
-    await page.click('.vtab[data-view="plan"]'); await wait(page, 200);
+    /* « Retour » : revient à la vue d'avant (le plan) */
+    await page.click('#calculsView button:has-text("Retour")'); await wait(page, 200);
     assert.equal(await page.locator('#calculsView').isVisible(), false); assert.equal(await page.locator('#main').isVisible(), true);
     assert.deepEqual(errors, []);
     await ctx.close();

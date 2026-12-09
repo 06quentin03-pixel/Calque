@@ -1,3 +1,9 @@
+## 9 décembre 2026 — Onglets simplifiés, « Créer un schéma »
+- Suite : contact associé en touchant sa bobine, « Ajouter un contact » sous une bobine, inverser NO ↔ NF, touches A I D M ; pavé tactile (Mac, Windows) : deux doigts = déplacer (3D : tourner), pincer = zoomer. Tests : `contacts` (2), `pavetactile` (2).
+- Plantage de l'onglet Schémas d'un nouveau plan corrigé (survol de la feuille sans folio).
+- En haut : Plan, 3D, Tableau, Schémas ; mode chantier en réglage marche/arrêt (Menu › Réglages) ; calculs par Menu › Comprendre les calculs.
+- Menu › Créer un schéma : schéma seul sans plan du bâtiment (`P.seulSchemas`), « Ajouter un plan du bâtiment » ensuite. Module `js/onglets.js`. Tests : `tests/onglets.test.mjs` (3).
+
 ## 8 décembre 2026 — Bibliothèque électrique professionnelle : phase 1 (audit)
 - Soir (fin) : documentation mise à jour (README écrit, architecture complétée, statuts des fusions corrigés), branche `claude/gifted-mayer-ahl68h`. Aucun code modifié.
 - Nuit (fin) : références des normes (`referentiels.js`) : 32 normes citées et leur statut, règle et version de chaque contrôle des schémas, versions sur le dossier PDF. Tests : `tests/referentiels.test.mjs` (3).

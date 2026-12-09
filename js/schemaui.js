@@ -4,7 +4,7 @@
    dans schema.js (sans écran). Les schémas sont dans le plan (`P.schemas`) : enregistrement, historique des versions et
    « Annuler » sont ceux du reste de Calque.
    Gestes : Pencil ou souris pour dessiner ; doigt pour déplacer la feuille en mode Apple Pencil ; deux doigts : zoom. */
-import { $, EXT, P, S, clamp, saveSettings, ui } from './noyau.js';
+import { $, EXT, P, S, brancherPincementMac, clamp, saveSettings, typeMolette, ui, zoomPince } from './noyau.js';
 import { SYM_BY, boiteDe, bornesDe, dessinerSymbole } from './schemasymboles.js';
 import * as SC from './schema.js';
 import * as QQ from './schemaqet.js';
@@ -26,7 +26,7 @@ import { fileActions } from './export.js';
 import { slug } from './stockage.js';
 
 const PT_MM = 72 / 25.4;
-const SU = { fi: 0, tool: 'select', place: null, rot: 0, sel: new Set(), V: { s: 2, ox: 20, oy: 20 }, ajuste: true, fil: null, cur: null, marquee: null, recents: [], dernier: null, ghostOk: false };
+const SU = { fi: 0, tool: 'select', place: null, rot: 0, sel: new Set(), V: { s: 2, ox: 20, oy: 20 }, ajuste: true, fil: null, cur: null, marquee: null, recents: [], ghostOk: false, attente: null, repImpose: null };
 const sch = () => SC.schemasDe(P);
 const folio = () => sch().folios[SU.fi] || null;
 const cv = $('#schCv'), stage = $('#schStage');
@@ -64,6 +64,14 @@ function peindre() {
   if (v.s >= 2.2) { ctx.fillStyle = '#C9D0C9'; const z = SC.ZONE; for (let x = z.x0 + 5; x < z.x1; x += 5) for (let y = z.y0 + 5; y < z.y1; y += 5) ctx.fillRect(x - 0.12, y - 0.12, 0.24, 0.24); }
   const sim = SU.test && SU.simR ? Object.assign({}, SU.simR, { actifs: new Set(Object.keys(SU.simE.man).filter((k) => SU.simE.man[k])) }) : null;
   SC.dessinerFolio(ctx, S0, SU.fi, { cartouche: cartouche(), sel: SU.test ? null : SU.sel, app, eq, exporter: true, sim });
+  /* contact en attente : bobines possibles encadrées en vert, contact en orange */
+  if (SU.attente && !SU.test) {
+    const c = symPartout(SU.attente), reps = new Set(bobinesPour(c).map((a) => a.rep));
+    ctx.lineWidth = 0.6; ctx.setLineDash([1.2, 0.8]);
+    for (const s of f.syms) { if (s === c) { const b = boiteDe(s); ctx.strokeStyle = 'rgba(210,79,26,.85)'; ctx.strokeRect(b.x0 - 1.5, b.y0 - 1.5, b.x1 - b.x0 + 3, b.y1 - b.y0 + 3); }
+      else if (estTete(s) && reps.has(s.rep)) { const b = boiteDe(s); ctx.strokeStyle = 'rgba(30,143,78,.9)'; ctx.strokeRect(b.x0 - 2.5, b.y0 - 2.5, b.x1 - b.x0 + 5, b.y1 - b.y0 + 5); } }
+    ctx.setLineDash([]);
+  }
   /* mode test : symboles que l'on peut actionner (cadre vert discret) */
   if (SU.test) { ctx.strokeStyle = 'rgba(30,143,78,.55)'; ctx.lineWidth = 0.3; ctx.setLineDash([1, 0.8]); for (const s of f.syms) if (SIM.actionnable(s)) { const b = boiteDe(s); ctx.strokeRect(b.x0 - 1.5, b.y0 - 1.5, b.x1 - b.x0 + 3, b.y1 - b.y0 + 3); } ctx.setLineDash([]); }
   /* bornes : visibles pendant le tracé des fils et la pose */
@@ -86,7 +94,8 @@ function peindre() {
 /* ---------------- accrochage ---------------- */
 const grille = (p) => ({ x: Math.round(p.x / 5) * 5, y: Math.round(p.y / 5) * 5, k: 'grille' });
 function accroche(p, exclureFil) {
-  const f = folio(); const tol = Math.max(1.5, 14 / SU.V.s);
+  const f = folio(); if (!f) return grille(p);
+  const tol = Math.max(1.5, 14 / SU.V.s);
   let best = null, bd = tol;
   for (const s of f.syms) for (const b of bornesDe(s)) { const d = Math.hypot(b.x - p.x, b.y - p.y); if (d < bd) { bd = d; best = { x: b.x, y: b.y, k: 'borne' }; } }
   if (best) return best;
@@ -102,7 +111,8 @@ function accroche(p, exclureFil) {
 
 /* ---------------- sélection (toucher) ---------------- */
 function toucher(p) {
-  const f = folio(); const tol = Math.max(1.2, 11 / SU.V.s);
+  const f = folio(); if (!f) return null;
+  const tol = Math.max(1.2, 11 / SU.V.s);
   for (let i = f.syms.length - 1; i >= 0; i--) { const s = f.syms[i], b = boiteDe(s); if (p.x >= b.x0 - tol * 0.4 && p.x <= b.x1 + tol * 0.4 && p.y >= b.y0 - tol * 0.4 && p.y <= b.y1 + tol * 0.4) return { t: 'sym', o: s }; }
   for (let i = f.textes.length - 1; i >= 0; i--) { const t = f.textes[i], w = String(t.s).length * (t.taille || 3) * 0.55, hh = (t.taille || 3) * 1.2; const vert = t.rot === 90 || t.rot === 270;
     const bw = vert ? hh : w, bh = vert ? w : hh, cx = t.align === 'left' && !vert ? t.x + w / 2 : t.x, cy = t.align === 'left' && vert ? t.y + (t.rot === 270 ? w / 2 : -w / 2) : t.y;
@@ -112,7 +122,7 @@ function toucher(p) {
   return best;
 }
 function distSeg(p, a, b) { const L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2; const t = L2 ? clamp(((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / L2, 0, 1) : 0; return Math.hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y); }
-const objetParId = (id) => { const f = folio(); return f.syms.find((x) => x.id === id) || f.fils.find((x) => x.id === id) || f.textes.find((x) => x.id === id) || null; };
+const objetParId = (id) => { const f = folio(); if (!f) return null; return f.syms.find((x) => x.id === id) || f.fils.find((x) => x.id === id) || f.textes.find((x) => x.id === id) || null; };
 
 /* ---------------- gestes ---------------- */
 const ptrs = new Map(); let geste = null;
@@ -156,17 +166,69 @@ if (cv) {
   cv.addEventListener('pointerup', fin);
   cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); geste = null; SU.marquee = null; dessiner(); });
   cv.addEventListener('pointerleave', () => { if (!geste) { SU.cur = null; SU.ghostOk = false; dessiner(); } });
-  cv.addEventListener('wheel', (e) => { e.preventDefault(); const p = posEv(e); if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > Math.abs(e.deltaX) * 2 && !e.shiftKey) zoomEn(p.x, p.y, Math.exp(-e.deltaY * 0.0022)); else { SU.V.ox -= e.deltaX; SU.V.oy -= e.deltaY; SU.ajuste = false; dessiner(); } }, { passive: false });
+  /* pavé tactile (Mac, Windows) : pincer = zoomer, glisser à deux doigts = déplacer la feuille ; souris : comme sur le plan (S.molette) */
+  const defiler = (dx, dy) => { SU.V.ox -= dx; SU.V.oy -= dy; SU.ajuste = false; dessiner(); };
+  cv.addEventListener('wheel', (e) => {
+    e.preventDefault(); const p = posEv(e), tm = typeMolette(e), k = e.deltaMode === 1 ? 40 : 1;
+    if (tm === 'pince') zoomEn(p.x, p.y, zoomPince(e));
+    else if (tm === 'pave') defiler(e.deltaX, e.deltaY);
+    else if (S.molette === 'defiler') { if (e.shiftKey) defiler((e.deltaY || e.deltaX) * k, 0); else defiler(e.deltaX * k, e.deltaY * k); }
+    else zoomEn(p.x, p.y, Math.exp(-Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY * k), 120) * 0.0018));
+  }, { passive: false });
+  brancherPincementMac(cv, (x, y, k) => zoomEn(x, y, k));
   $('#schZIn').addEventListener('click', () => zoomEn(W / 2, H / 2, 1.3));
   $('#schZOut').addEventListener('click', () => zoomEn(W / 2, H / 2, 1 / 1.3));
   $('#schZFit').addEventListener('click', () => { ajuster(); dessiner(); });
   if (window.ResizeObserver) new ResizeObserver(() => { if (actif()) { redim(); peindre(); } }).observe(stage);
 }
 function survol(w) {
+  if (!folio()) { cv.style.cursor = 'default'; return; } // aucun folio (schémas pas encore commencés) : rien à survoler
   if (SU.tool === 'fil') { SU.cur = accroche(w); if (SU.fil) SU.fil.apercu = SC.enL(SU.fil.pts[SU.fil.pts.length - 1], SU.cur, Math.abs(SU.cur.x - SU.fil.pts[SU.fil.pts.length - 1].x) > Math.abs(SU.cur.y - SU.fil.pts[SU.fil.pts.length - 1].y)); dessiner(); }
   else if (SU.tool === 'place') { SU.cur = grille(w); SU.ghostOk = true; dessiner(); }
   else cv.style.cursor = toucher(w) ? 'move' : 'default';
 }
+
+/* ---------------- association d'un contact à sa bobine (9 décembre 2026) ----------------
+   Un contact se pose sans question. S'il n'y a qu'une bobine possible, il lui est associé tout de suite ; s'il y en a plusieurs,
+   les bobines possibles sont encadrées en vert et il suffit de toucher la bonne (sur ce folio ou un autre). « Associer » = donner au
+   contact le repère de la bobine (KA1, KM2…) : c'est ce que lit le moteur (renvois croisés, numéros des bornes 13-14, 21-22…). */
+function symPartout(id) { for (const g of sch().folios) { const s = g.syms.find((x) => x.id === id); if (s) return s; } return null; }
+/* appareils auxquels ce contact peut appartenir : bobine (ou relais thermique, temporisation…) de la bonne famille */
+function bobinesPour(c) {
+  const d = c && SYM_BY.get(c.t); if (!d || d.role !== 'contact') return [];
+  const fam = SC.FAMILLES[d.pre] || [d.pre];
+  return [...SC.appareils(sch()).values()].filter((a) => fam.includes(a.pre) && (a.bobines.length || a.autres.length));
+}
+const estTete = (s) => { const d = SYM_BY.get(s.t); return !!(d && s.rep && d.role !== 'contact' && d.role !== 'borne' && d.role !== 'pot' && d.role !== 'renvoi'); };
+/* bobine touchée qui peut recevoir le contact en attente */
+function bobineTouchee(w) {
+  const c = SU.attente && symPartout(SU.attente); if (!c) return null;
+  const hit = toucher(w); if (!hit || hit.t !== 'sym' || !estTete(hit.o)) return null;
+  return bobinesPour(c).some((a) => a.rep === hit.o.rep) ? hit.o : null;
+}
+function associer(c, rep) {
+  if (!c || !rep) return;
+  c.rep = rep; SU.attente = null; commit();
+  const a = SC.appareils(sch()).get(rep), e = a && a.contacts.find((x) => x.s.id === c.id);
+  toast(`Contact associé à ${rep}${e && e.num ? ' (bornes ' + e.num.join('-') + ')' : ''}.`);
+  majInsp(); majHint(); dessiner();
+}
+/* le contact attend sa bobine (toucher une bobine encadrée en vert) */
+function attendreBobine(c) {
+  const n = bobinesPour(c).length;
+  SU.attente = c && n ? c.id : null;
+  if (c && !n) toast('Aucune bobine pour ce contact : posez d’abord la bobine (relais KA, contacteur KM…), puis touchez-la.');
+  majHint(); dessiner();
+}
+const INVERSE = { contact_no: 'contact_nf', contact_nf: 'contact_no', contact_tno: 'contact_tnf', contact_tnf: 'contact_tno' };
+function inverserContact(s) { const t = s && INVERSE[s.t]; if (!t) return; s.t = t; commit(); majInsp(); dessiner(); toast(`${SYM_BY.get(t).n}.`); }
+/* contacts proposés sous une bobine (« Ajouter un contact ») selon sa famille */
+function contactsDeBobine(d) {
+  if (!d || d.role !== 'bobine' || !SC.FAMILLES.KA.includes(d.pre)) return [];
+  const l = d.pre === 'KM' ? [['km3', 'Puissance 3 pôles']] : d.pre === 'KT' ? [['contact_tno', 'Temporisé NO'], ['contact_tnf', 'Temporisé NF']] : [];
+  return [['contact_no', 'Contact NO'], ['contact_nf', 'Contact NF'], ...l];
+}
+function poserContactDe(s, t) { setOutil('place', t); SU.repImpose = s.rep; majHint(); }
 
 /* ---------------- outils ---------------- */
 /* ---------------- mode « Tester » : on actionne boutons, interrupteurs et protections ; le schéma n'est pas modifié ---------------- */
@@ -215,6 +277,12 @@ function testInsp() {
 function outilDown(w, p, e) {
   if (SU.test) return testDown(w, p, e);
   const tap = (fn) => { let bouge = false; const pan = panGeste(p); return { move(w2, p2) { if (!bouge && Math.hypot(p2.x - p.x, p2.y - p.y) < seuil(e)) return; bouge = true; pan.move(w2, p2); }, up(w2, p2) { if (!bouge) fn(w2, p2); } }; };
+  /* contact en attente de sa bobine : toucher une bobine encadrée en vert l'associe ; ailleurs, l'attente s'arrête (sauf en pose) */
+  if (SU.attente) {
+    const b = bobineTouchee(w);
+    if (b) return tap(() => { associer(symPartout(SU.attente), b.rep); if (SU.tool === 'select') { SU.sel = new Set([b.id]); majInsp(); dessiner(); } });
+    if (SU.tool !== 'place') { SU.attente = null; majHint(); dessiner(); }
+  }
   if (SU.tool === 'place') return tap((w2) => poser(grille(w2)));
   if (SU.tool === 'fil') return tap((w2) => filTap(w2));
   if (SU.tool === 'texte') return tap((w2) => { const f = folio(); const t = { id: 'tx' + Math.random().toString(36).slice(2, 9), x: grille(w2).x, y: grille(w2).y, s: 'Texte', taille: 3.5 }; f.textes.push(t); commit(); SU.tool = 'select'; SU.sel = new Set([t.id]); majOutils(); majInsp(); dessiner(); setTimeout(() => { const el = document.getElementById('sch-ts'); if (el) { el.focus(); el.select(); } }, 50); });
@@ -291,16 +359,20 @@ function dragFil(hit, w0, p0, e) {
 function poser(q) {
   const f = folio(), t = SU.place, d = SYM_BY.get(t); if (!d) return;
   const s = { id: 'sy' + Math.random().toString(36).slice(2, 9), t, x: q.x, y: q.y, rot: SU.rot };
-  const rep = SC.repereNouveau(sch(), t, SU.dernier && SU.dernier.role === 'bobine' ? { pre: SYM_BY.get(SU.dernier.t).pre, rep: SU.dernier.rep } : null); if (rep) s.rep = rep;
+  /* contact : repère imposé (« Ajouter un contact » d'une bobine), sinon la seule bobine possible ; plusieurs : on touchera la bonne */
+  const cands = d.role === 'contact' && !SU.repImpose ? bobinesPour(s) : [];
+  const rep = d.role === 'contact' ? SU.repImpose || (cands.length === 1 ? cands[0].rep : '') : SC.repereNouveau(sch(), t); if (rep) s.rep = rep;
   if (t === 'borne') s.num = SC.prochainNumBorne(sch(), s.rep);
   if (t === 'pot') s.num = 'L'; if (t === 'renvoi') s.num = 'R1';
   f.syms.push(s);
   const coupe = SC.insererSurFil(f, s);
-  if (d.role === 'bobine') SU.dernier = { t, rep: s.rep, role: 'bobine' };
   SU.recents = [t, ...SU.recents.filter((x) => x !== t)].slice(0, 6);
   commit();
   SU.sel = new Set([s.id]); majInsp(); dessiner();
-  toast(`${d.n}${s.rep ? ' ' + s.rep : ''} posé${coupe ? ' dans le fil' : ''}.`);
+  SU.attente = cands.length > 1 ? s.id : null;
+  if (SU.attente) { majHint(); toast(`${d.n} posé${coupe ? ' dans le fil' : ''} : touchez sa bobine (encadrée en vert).`); }
+  else if (d.role === 'contact' && !s.rep) toast(`${d.n} posé. Posez sa bobine, puis touchez le contact › « Associer à une bobine ».`);
+  else toast(`${d.n}${s.rep ? ' ' + s.rep : ''} posé${coupe ? ' dans le fil' : ''}${d.role === 'contact' && !SU.repImpose ? ' (associé à la seule bobine possible)' : ''}.`);
 }
 /* tracé d'un fil : chaque toucher ajoute un tronçon d'équerre ; fin sur une borne ou un fil, ou « Terminer » */
 function filTap(w) {
@@ -321,7 +393,7 @@ function finirFil() {
 function setOutil(t, place) {
   if (SU.test) { SU.test = false; SU.simR = null; majBarre(); }
   if (SU.fil && t !== 'fil') finirFil();
-  SU.tool = t; SU.place = place || null; SU.ghostOk = false;
+  SU.tool = t; SU.place = place || null; SU.ghostOk = false; SU.attente = null; SU.repImpose = null;
   if (t !== 'select') SU.sel.clear();
   majOutils(); majHint(); majInsp(); dessiner();
 }
@@ -353,16 +425,23 @@ function dupliquerSel() {
   for (const w of f.fils.filter((x) => SU.sel.has(x.id))) { const c = { id: 'w' + Math.random().toString(36).slice(2, 9), pts: w.pts.map((q) => ({ x: q.x + 20, y: q.y })) }; f.fils.push(c); nv.add(c.id); }
   SU.sel = nv; commit(); majInsp(); dessiner();
 }
-EXT.toucheSchema = (e, k) => {
+EXT.toucheSchema = (e, k, mod) => {
   if (SU.test) { if (k === 'escape') basculerTest(false); return; } // mode test : le schéma n'est pas modifiable
-  if (k === 'escape') { if (SU.fil) { SU.fil = null; majHint(); dessiner(); } else if (SU.tool !== 'select') setOutil('select'); else { SU.sel.clear(); majInsp(); dessiner(); } return; }
+  if (k === 'escape') { if (SU.attente) { SU.attente = null; majHint(); dessiner(); } else if (SU.fil) { SU.fil = null; majHint(); dessiner(); } else if (SU.tool !== 'select') setOutil('select'); else { SU.sel.clear(); majInsp(); dessiner(); } return; }
   if (k === 'delete' || k === 'backspace') { e.preventDefault(); supprimerSel(); return; }
   if (k === 'enter' && SU.fil) { finirFil(); return; }
+  /* Ctrl (⌘) : seul Ctrl D (dupliquer) ; les lettres seules sont les raccourcis des outils */
+  if (mod) { if (k === 'd') { e.preventDefault(); dupliquerSel(); } return; }
   if (k === 'r') { tourner(90); return; }
   if (k === 'v') { setOutil('select'); return; }
   if (k === 'w' || k === 'f') { setOutil('fil'); return; }
   if (k === 't') { setOutil('texte'); return; }
   if (k === 's') { ouvrirBibliotheque(); return; }
+  if (k === 'd') { dupliquerSel(); return; }
+  if (k === 'm') { miroir(); return; }
+  /* contact choisi : A = associer à une bobine, I = inverser NO ↔ NF */
+  const un = SU.sel.size === 1 ? objetParId([...SU.sel][0]) : null;
+  if (un && un.t && SYM_BY.get(un.t)?.role === 'contact') { if (k === 'a') attendreBobine(un); if (k === 'i') inverserContact(un); }
 };
 
 /* ---------------- barre d'outils, barre des folios, bandeau d'aide ---------------- */
@@ -385,7 +464,7 @@ function majOutils() {
     b('texte', 'Texte', 'texte', () => setOutil('texte'), 'Texte (T)'),
     h('div', { class: 'tsep' }),
     b('rot', 'Tourner', 'rot', () => tourner(90), 'Tourner de 90° (R)'),
-    b('mir', 'Miroir', 'mir', miroir, 'Retourner le symbole'),
+    b('mir', 'Miroir', 'mir', miroir, 'Retourner le symbole (M)'),
     b('del', 'Supprimer', 'del', supprimerSel, 'Supprimer la sélection'));
 }
 function majBarre() {
@@ -395,15 +474,19 @@ function majBarre() {
   const chips = fs.map((f, i) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(i === SU.fi), title: f.titre, onclick: () => { if (i === SU.fi) { SU.inspOuvert = !SU.inspOuvert; SU.sel.clear(); majInsp(); dessiner(); } else allerFolio(i); } }, `${i + 1} · ${f.titre}`));
   chips.push(h('button', { type: 'button', class: 'chip', id: 'schNouveau', title: 'Nouveau folio', onclick: () => ajouterFolio() }, '+ Folio'));
   bar.replaceChildren(h('div', { class: 'sch-folios' }, chips),
-    h('div', { class: 'sch-acts' }, h('button', { type: 'button', class: 'btn sm' + (SU.test ? ' pri' : ''), id: 'schTester', 'aria-pressed': String(!!SU.test), title: 'Tester le fonctionnement du schéma', onclick: () => basculerTest() }, SU.test ? 'Tester : actif' : 'Tester'), btn('Modèles', ouvrirModeles, 'sm'), btn('Depuis le tableau', importerTableau, 'sm'), btn('Listes', () => ouvrirListes('nom'), 'sm'), btn('Exporter', ouvrirExport, 'sm pri')));
+    h('div', { class: 'sch-acts' }, h('button', { type: 'button', class: 'btn sm' + (SU.test ? ' pri' : ''), id: 'schTester', 'aria-pressed': String(!!SU.test), title: 'Tester le fonctionnement du schéma', onclick: () => basculerTest() }, SU.test ? 'Tester : actif' : 'Tester'), btn('Modèles', ouvrirModeles, 'sm'), P.seulSchemas ? null : btn('Depuis le tableau', importerTableau, 'sm'), btn('Listes', () => ouvrirListes('nom'), 'sm'), btn('Exporter', ouvrirExport, 'sm pri')));
 }
 function majHint() {
   const el = $('#schHint'); if (!el) return;
   let k = null;
-  if (SU.test) k = [h('b', null, 'Tester'), h('span', { class: 'msg' }, 'Touchez les commandes encadrées en vert ; fils sous tension en couleur. État : touchez le nom du folio.'), btn('Repos', () => { SU.simE = SIM.etatInitial(); recalculer(); majInsp(); dessiner(); }, 'sm'), btn('Quitter', () => basculerTest(false), 'pri sm')];
+  const att = SU.attente && !SU.test ? symPartout(SU.attente) : null;
+  if (att) { const reps = bobinesPour(att).map((a) => a.rep);
+    k = [h('b', null, 'Associer'), h('span', { class: 'msg' }, 'Touchez la bobine de ce contact (encadrée en vert), ici ou sur un autre folio, ou choisissez :'),
+      ...reps.slice(0, 8).map((r) => btn(r, () => associer(att, r), 'sm')), btn('Plus tard', () => { SU.attente = null; majHint(); dessiner(); }, SU.tool === 'place' ? 'sm' : 'pri sm')]; }
+  else if (SU.test) k = [h('b', null, 'Tester'), h('span', { class: 'msg' }, 'Touchez les commandes encadrées en vert ; fils sous tension en couleur. État : touchez le nom du folio.'), btn('Repos', () => { SU.simE = SIM.etatInitial(); recalculer(); majInsp(); dessiner(); }, 'sm'), btn('Quitter', () => basculerTest(false), 'pri sm')];
   else if (SU.tool === 'fil') k = [h('b', null, 'Fil'), h('span', { class: 'msg' }, SU.fil ? 'Touchez le point suivant : le fil se termine sur une borne ou un autre fil.' : 'Touchez une borne (point orange) ou un fil pour commencer.'),
     SU.fil ? btn('Terminer le fil', finirFil, 'sm') : null, btn('Fermer', () => setOutil('select'), 'pri sm')];
-  else if (SU.tool === 'place' && SU.place) k = [h('b', null, SYM_BY.get(SU.place).n), h('span', { class: 'msg' }, 'Touchez la feuille pour le poser (plusieurs fois si besoin). Posé sur un fil, il s’y insère.'),
+  else if (SU.tool === 'place' && SU.place) k = [h('b', null, SYM_BY.get(SU.place).n + (SU.repImpose ? ' de ' + SU.repImpose : '')), h('span', { class: 'msg' }, 'Touchez la feuille pour le poser (plusieurs fois si besoin). Posé sur un fil, il s’y insère.'),
     btn('Tourner', () => tourner(90), 'sm'), btn('Autre symbole', ouvrirBibliotheque, 'sm'), btn('Terminer', () => setOutil('select'), 'pri sm')];
   else if (SU.tool === 'texte') k = [h('b', null, 'Texte'), h('span', { class: 'msg' }, 'Touchez la feuille à l’endroit du texte.'), btn('Fermer', () => setOutil('select'), 'pri sm')];
   el.hidden = !k; if (k) el.replaceChildren(...k.filter(Boolean));
@@ -495,7 +578,7 @@ function majInsp() {
 function videInsp() {
   return [inspHead('Schémas électriques', 'Indépendants du plan du bâtiment'), body(
     h('p', { class: 'note' }, 'Dessinez ici des schémas développés (commande et puissance), de distribution, de borniers ou de principe, sur des folios A3 avec cartouche. Repères, numéros de fils, renvois croisés, nomenclature et borniers sont calculés automatiquement.'),
-    sec('Commencer', btns(btn('Folio vide', () => ajouterFolio(), 'pri'), btn('Modèles', ouvrirModeles), btn('Depuis le tableau du plan', importerTableau))))];
+    sec('Commencer', btns(btn('Folio vide', () => ajouterFolio(), 'pri'), btn('Modèles', ouvrirModeles), P.seulSchemas ? null : btn('Depuis le tableau du plan', importerTableau))))];
 }
 function folioInsp(f) {
   const fs = sch().folios, i = SU.fi;
@@ -528,7 +611,7 @@ function symInsp(s) {
       h('p', { class: 'note' }, d.role === 'pot' ? 'Tous les fils qui portent le même nom de potentiel sont reliés, sur tous les folios.' : 'Relie ce fil au renvoi de même nom sur un autre folio ; la position du correspondant s’affiche à côté.')));
   } else {
     const fam = d.role === 'contact' ? [...app.values()].filter((a) => (SC.FAMILLES[d.pre] || [d.pre]).includes(a.pre) && (a.bobines.length || a.autres.length)).map((a) => a.rep) : [];
-    parts.push(sec('Repère', textField(null, s.rep, (v) => set('rep', v.toUpperCase()), { id: 'sch-srep', ph: d.pre ? d.pre + '1' : 'Repère' }),
+    parts.push(sec('Repère', textField(null, s.rep, (v) => set('rep', v.toUpperCase()), { id: 'sch-srep', ph: d.role === 'contact' ? 'Pas encore associé' : d.pre ? d.pre + '1' : 'Repère' }),
       fam.length ? h('div', null, h('p', { class: 'note' }, 'Appartient à l’appareil :'), h('div', { class: 'chips' }, fam.map((r) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(s.rep === r), onclick: () => set('rep', r) }, r)))) : null,
       d.pre && d.role !== 'contact' && d.role !== 'borne' ? btns(btn('Repère suivant libre', () => set('rep', SC.prochainRepere(S0, d.pre)), 'sm')) : null));
     if (d.role === 'borne') parts.push(sec('Numéro de borne', textField(null, s.num, (v) => set('num', v), { id: 'sch-snum', ph: '1' })));
@@ -543,6 +626,12 @@ function symInsp(s) {
   /* renvois croisés */
   if (d.role === 'bobine' && s.rep) { const a = app.get(s.rep); parts.push(sec('Contacts de cet appareil', a && a.contacts.length ? h('div', { class: 'list' }, a.contacts.map((e) => h('button', { type: 'button', class: 'li', style: 'width:100%;border:0;background:transparent;text-align:left', onclick: () => allerFolio(e.fi, e.s.id) }, h('span', null, `${e.d.type === 'P' ? 'Puissance' : (e.num || []).join('-') + ' ' + e.d.type}`), h('span', { class: 'v' }, e.pos)))) : h('p', { class: 'note' }, 'Aucun contact : posez un contact et donnez-lui le repère ' + s.rep + '.'))); }
   if (d.role === 'contact' && s.rep) { const a = app.get(s.rep), b = a && (a.bobines[0] || a.autres[0]); parts.push(sec('Appareil', b ? btns(btn(`${b.d.n} ${s.rep} : ${b.pos}`, () => allerFolio(b.fi, b.s.id), 'sm')) : h('p', { class: 'note', style: 'color:var(--bad)' }, `Aucune bobine ${s.rep} : renvoi impossible.`))); }
+  /* associer en touchant la bobine ; inverser NO ↔ NF */
+  if (d.role === 'contact') parts.splice(1, 0, sec('Bobine', btns(btn(s.rep ? 'Changer de bobine (A)' : 'Associer à une bobine (A)', () => attendreBobine(s), s.rep ? 'sm' : 'sm pri'), INVERSE[s.t] ? btn(`Inverser en ${SYM_BY.get(INVERSE[s.t]).type} (I)`, () => inverserContact(s), 'sm') : null),
+    h('p', { class: 'note' }, s.rep ? `Associé à ${s.rep}.` : 'Pas encore associé : touchez « Associer », puis la bobine encadrée en vert.')));
+  /* bobine : poser directement un contact de cet appareil */
+  if (d.role === 'bobine' && s.rep && contactsDeBobine(d).length) parts.splice(1, 0, sec('Ajouter un contact', btns(...contactsDeBobine(d).map(([t, n]) => btn(n, () => poserContactDe(s, t), 'sm'))),
+    h('p', { class: 'note' }, `Le contact posé appartient directement à ${s.rep}.`)));
   /* contrôles des raccordements (elecverif.js) : tension reçue, constats qui concernent ce symbole */
   const alim = EVF.alimentationDe(S0, s), ctlS = EVF.controlesRaccordements(S0).filter((x) => x.sym === s.id);
   if (alim.length || ctlS.length) parts.push(sec('Raccordement', alim.length ? kv([['Peut recevoir', alim.join(' ou ')]]) : null,

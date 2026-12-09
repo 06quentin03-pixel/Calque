@@ -592,7 +592,7 @@ async function openProjects() {
     }, 'sm'))));
   let space = '';
   try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e.usage != null) space = ` Espace utilisé : ${NF1.format(e.usage / 1048576)} Mo.`; } } catch (e) { }
-  openModal('Mes plans', ...rows, btns(btn('Nouveau plan', () => { closeModal(); newPlan(); }, 'pri', 'plus')),
+  openModal('Mes plans', ...rows, btns(btn('Nouveau plan', () => { closeModal(); newPlan(); }, 'pri', 'plus'), btn('Créer un schéma', () => { closeModal(); import('./onglets.js').then((m) => m.creerSchema()); }, '', 'plus')),
     delRows.length ? h('h3', { style: 'margin:8px 0 0;font-size:13px' }, 'Plans supprimés récemment') : null, ...delRows,
     h('p', { class: 'note' }, (Store.cloud ? 'Vos plans sont enregistrés dans votre compte et vous suivent d’un appareil à l’autre.' : 'Vos plans sont enregistrés sur cet appareil, avec un historique des versions. Envoyez-vous régulièrement une sauvegarde (menu … > Sauvegarder tous mes plans).') + space));
   for (const b of $$('#modal .btn.sm')) { if (!b.textContent.trim()) b.setAttribute('aria-label', b.classList.contains('danger') ? 'Supprimer' : 'Dupliquer'); }

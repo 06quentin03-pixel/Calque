@@ -1,8 +1,8 @@
-/* Calque — module « calculsui » : onglet « Calculs ». Explique chaque calcul de Calque (à quoi il sert, la formule,
+/* Calque — module « calculsui » : vue « Calculs » (Menu › Comprendre les calculs). Explique chaque calcul de Calque (à quoi il sert, la formule,
    le sens des lettres, d'où viennent les données) et permet de l'essayer avec ses propres valeurs.
    Catalogue et calculs dans formules.js (sans écran) : les résultats viennent des moteurs de Calque eux-mêmes. */
 import { $, EXT } from './noyau.js';
-import { h } from './interface.js';
+import { btn, btns, h } from './interface.js';
 import { FAMILLES, FORMULES, STATUT_NOTE, calculer, valeursExemple } from './formules.js';
 
 const CU = { fam: null, q: '', vals: new Map() }; // famille affichée (null : toutes), recherche, valeurs saisies par fiche
@@ -62,6 +62,8 @@ function rendre() {
   const scroll = root.querySelector('.cf-page') ? root.querySelector('.cf-page').scrollTop : 0;
   root.replaceChildren(h('div', { class: 'cf-page' },
     h('div', { class: 'cf-tete' },
+      /* ouverts depuis le Menu (« Comprendre les calculs ») : « Retour » ramène à la vue d'avant (onglets.js) */
+      btns(btn('← Retour', () => import('./onglets.js').then((m) => m.fermerCalculs()), 'sm')),
       h('h2', null, 'Les calculs de Calque'),
       h('p', null, `Voici les ${FORMULES.length} calculs que fait l’application, expliqués simplement. Les exemples sont calculés par les moteurs de Calque eux-mêmes : changez une valeur pour voir le résultat changer. Ces exemples n’utilisent pas votre plan.`),
       h('p', { class: 'note' }, STATUT_NOTE),

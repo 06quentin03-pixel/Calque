@@ -1,4 +1,7 @@
 
+## Schéma seul sans migration (9 décembre 2026)
+Un « schéma seul » est un plan ordinaire avec le champ facultatif `seulSchemas: true`. Absent, rien ne change : les plans existants ne sont pas touchés, donc aucune migration ni changement de `PLAN_VERSION` (`normalizePlan` garde les champs inconnus). Les schémas restent dans `P.schemas`, avec l'enregistrement, l'historique et « Annuler » communs. Ajouter un plan du bâtiment retire simplement le champ.
+
 ## 14 novembre 2026 — déperditions thermiques (format v17)
 - **Méthode simplifiée** inspirée de la NF EN 12831 (parois U·A·ΔT·b, ponts thermiques ΔU forfaitaire, air 0,34·n·V·ΔT), Rsi/Rse conventionnels de l'EN ISO 6946. Présentée comme une aide au dimensionnement, jamais comme une étude réglementaire.
 - **Valeurs estimées affichées comme telles** : λ des matériaux (ordres de grandeur, λ équivalent pour les blocs creux), coefficients b, 19 °C (22 °C en salle de bain), 0,5 vol/h, ΔU 0,1, Uw 1,5 / Ud 2,0. La température extérieure de base n'est **jamais** estimée : sans elle, résultat par degré (W/K) et statut « partiel ».
