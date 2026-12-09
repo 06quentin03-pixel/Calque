@@ -1,5 +1,16 @@
 # CHANGELOG — historique des modifications
 
+## 2026-12-09 — Onglets simplifiés, mode chantier en réglage, « Créer un schéma », plantage de l'onglet Schémas corrigé
+Demande de l'utilisateur (capture d'écran sur ordinateur) : un plantage en ouvrant l'onglet Schémas d'un nouveau plan, et rendre Calque plus simple.
+- **Plantage corrigé** : dans l'onglet Schémas d'un plan sans folio, passer la souris (ou le doigt) sur la feuille grise appelait `toucher()` sans folio (« Cannot read properties of null (reading 'syms') », `schemaui.js`). `survol`, `toucher`, `accroche` et `objetParId` acceptent maintenant l'absence de folio.
+- **Onglets du haut** : Plan, 3D, Tableau électrique, Schémas (Schémas reste dans chaque plan).
+- **Mode chantier** : réglage marche/arrêt (Menu › Réglages › Mode chantier, `S.chantier`, gardé sur l'appareil). Allumé : l'onglet Chantier apparaît et s'ouvre ; éteint : il disparaît et l'on revient au plan. Ouvrir le chantier depuis l'assistant allume le mode.
+- **Calculs** : ce sont des explications qui n'utilisent pas le plan ; l'onglet devient **Menu › Comprendre les calculs** (même page, bouton « ← Retour » vers la vue d'avant).
+- **Créer un schéma** (Menu et Mes plans) : document « schéma seul », sans plan du bâtiment, avec un premier folio. Seul l'onglet Schémas est affiché, sans « Depuis le tableau ». Menu › **Ajouter un plan du bâtiment à ce schéma** le transforme en plan complet (schémas gardés).
+- Format : champ facultatif `P.seulSchemas` (absent = plan ordinaire) ; aucune migration nécessaire, format v21 inchangé (un plan existant n'est pas modifié ; une ancienne version de Calque ouvre un schéma seul comme un plan vide avec ses schémas).
+- Nouveau module `js/onglets.js` (onglets visibles, mode chantier, calculs, schéma seul) ; `sw.js` : cache `calque-v69`.
+- Tests : `tests/onglets.test.mjs` (3 tests : plantage, onglets et réglage, schéma seul) ; `chantier` et `calculs` passent par le Menu ; suite complète lancée (changement de `setView`, partagé par toutes les vues).
+
 ## 2026-12-08 (soir, suite) — Guide pour un nouveau développeur
 Demande de l'utilisateur : un document pour qu'un autre développeur (copie reçue en zip, son propre Claude Code) sache travailler sur Calque et lancer les tests.
 - `GUIDE_DEVELOPPEUR.md` : outils à installer (Node, Playwright + Chromium), ouverture du projet (Git local conseillé), ce que Claude Code lit dans `CLAUDE.md` (règles de fond / consignes propres au propriétaire, consigne de départ), commandes des tests et quel test pour quelle modification, ouverture de l'application, règles techniques, comment rendre le travail.

@@ -159,6 +159,12 @@ Conséquence : les contrôles In ≤ Iz, chute de tension maximale et pouvoir de
 - Plan allégé : réglage `S.lisible` ; `OCC` (boîtes des textes à l'écran) créé par `drawScene` à l'écran seulement ; `placerEtiquettesPieces`, `placeLibre`, `occEcran`, `dernieresEtiquettes` (`rendu2d.js`) ; `elecSize` réduit le minimum à l'écran (`K.ecran`, aussi dans `K_screen`).
 - Tests : les anciens tests démarrent avec `selection: 'simple'` (`tests/outils.mjs`).
 
+## 9 décembre 2026 — Onglets simplifiés, schéma seul (branche `claude/schemas-sans-plan-9665`)
+- `js/onglets.js` : `majOnglets` (onglets visibles), `vueAutorisee` (appelée au début de `setView`, `tableau.js`), `activerChantier` (réglage `S.chantier`), `ouvrirCalculs` / `fermerCalculs`, `creerSchema` / `nouveauSchemaSeul` / `ajouterPlanBatiment`.
+- Schéma seul : `P.seulSchemas = true` (facultatif, format v21 inchangé). Seul l'onglet Schémas ; toute autre vue demandée reste sur Schémas (sauf Calculs).
+- Onglet Chantier : masqué tant que `S.chantier` est éteint ; `setView('chantier')` allume le réglage. Plus d'onglet Calculs (Menu).
+- Plantage corrigé : `schemaui.js` (survol / toucher sans folio).
+
 ## Tests
 - Décompte au 8 décembre 2026 : **58 fichiers de test**, environ 262 tests déclarés. Depuis le 23 novembre 2026, seuls les tests des modules touchés sont lancés (règle 8 de `CLAUDE.md`) : `bibelec` (4), `elecverif` (6), `referentiels` (3), `qet` (6) ajoutés en décembre ; dernière suite complète lancée pour le format v21.
 - `node --test tests/*.test.mjs` : **251/251 réussis** (24 novembre 2026, `selection` (4 tests)) ; avant : **241/241 réussis** (17 novembre 2026 (`exterieur` (6 tests), `exemple` +1) ; avant : **234/234 réussis** (16 novembre 2026 soir, `notechauffage` (2 tests), `boites` (5 tests)) ; avant : **231/231** (`rj45` (2 tests)) ; avant : **224/224 réussis** (15 novembre 2026 soir, `integration` (7 tests)) ; avant : **215/215 réussis** (15 novembre 2026, ergonomie : `ergonomie` (7 tests), volets du panneau) ; avant : **208/208 réussis** (fiabilisation : `fiabilite` (12 tests)) ; avant : **187/187 réussis** (13 novembre 2026, demandes v15 : `demandes` (12 tests)) ; avant : **175/175 réussis** (onglet Schémas : `schemas` (4 tests)) ; avant : **171/171 réussis** (13 novembre 2026, après les demandes sur les gaines : `gaines` (2 tests)) ; avant : 169/169 (13 novembre 2026, module « Plans électriques » : `cablage` (5 tests), `planselec` (7 tests), `exemple` (2 tests)).

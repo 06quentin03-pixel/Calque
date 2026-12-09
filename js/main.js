@@ -26,6 +26,7 @@ import './cablerui.js';
 import './circuitsui.js';
 import './schemaui.js';
 import './calculsui.js';
+import './onglets.js';
 import './demarrage.js';
 import './pc.js';
 import { boot } from './demarrage.js';

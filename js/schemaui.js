@@ -86,7 +86,8 @@ function peindre() {
 /* ---------------- accrochage ---------------- */
 const grille = (p) => ({ x: Math.round(p.x / 5) * 5, y: Math.round(p.y / 5) * 5, k: 'grille' });
 function accroche(p, exclureFil) {
-  const f = folio(); const tol = Math.max(1.5, 14 / SU.V.s);
+  const f = folio(); if (!f) return grille(p);
+  const tol = Math.max(1.5, 14 / SU.V.s);
   let best = null, bd = tol;
   for (const s of f.syms) for (const b of bornesDe(s)) { const d = Math.hypot(b.x - p.x, b.y - p.y); if (d < bd) { bd = d; best = { x: b.x, y: b.y, k: 'borne' }; } }
   if (best) return best;
@@ -102,7 +103,8 @@ function accroche(p, exclureFil) {
 
 /* ---------------- sélection (toucher) ---------------- */
 function toucher(p) {
-  const f = folio(); const tol = Math.max(1.2, 11 / SU.V.s);
+  const f = folio(); if (!f) return null;
+  const tol = Math.max(1.2, 11 / SU.V.s);
   for (let i = f.syms.length - 1; i >= 0; i--) { const s = f.syms[i], b = boiteDe(s); if (p.x >= b.x0 - tol * 0.4 && p.x <= b.x1 + tol * 0.4 && p.y >= b.y0 - tol * 0.4 && p.y <= b.y1 + tol * 0.4) return { t: 'sym', o: s }; }
   for (let i = f.textes.length - 1; i >= 0; i--) { const t = f.textes[i], w = String(t.s).length * (t.taille || 3) * 0.55, hh = (t.taille || 3) * 1.2; const vert = t.rot === 90 || t.rot === 270;
     const bw = vert ? hh : w, bh = vert ? w : hh, cx = t.align === 'left' && !vert ? t.x + w / 2 : t.x, cy = t.align === 'left' && vert ? t.y + (t.rot === 270 ? w / 2 : -w / 2) : t.y;
@@ -112,7 +114,7 @@ function toucher(p) {
   return best;
 }
 function distSeg(p, a, b) { const L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2; const t = L2 ? clamp(((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / L2, 0, 1) : 0; return Math.hypot(a.x + t * (b.x - a.x) - p.x, a.y + t * (b.y - a.y) - p.y); }
-const objetParId = (id) => { const f = folio(); return f.syms.find((x) => x.id === id) || f.fils.find((x) => x.id === id) || f.textes.find((x) => x.id === id) || null; };
+const objetParId = (id) => { const f = folio(); if (!f) return null; return f.syms.find((x) => x.id === id) || f.fils.find((x) => x.id === id) || f.textes.find((x) => x.id === id) || null; };
 
 /* ---------------- gestes ---------------- */
 const ptrs = new Map(); let geste = null;
@@ -163,6 +165,7 @@ if (cv) {
   if (window.ResizeObserver) new ResizeObserver(() => { if (actif()) { redim(); peindre(); } }).observe(stage);
 }
 function survol(w) {
+  if (!folio()) { cv.style.cursor = 'default'; return; } // aucun folio (schémas pas encore commencés) : rien à survoler
   if (SU.tool === 'fil') { SU.cur = accroche(w); if (SU.fil) SU.fil.apercu = SC.enL(SU.fil.pts[SU.fil.pts.length - 1], SU.cur, Math.abs(SU.cur.x - SU.fil.pts[SU.fil.pts.length - 1].x) > Math.abs(SU.cur.y - SU.fil.pts[SU.fil.pts.length - 1].y)); dessiner(); }
   else if (SU.tool === 'place') { SU.cur = grille(w); SU.ghostOk = true; dessiner(); }
   else cv.style.cursor = toucher(w) ? 'move' : 'default';
@@ -395,7 +398,7 @@ function majBarre() {
   const chips = fs.map((f, i) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(i === SU.fi), title: f.titre, onclick: () => { if (i === SU.fi) { SU.inspOuvert = !SU.inspOuvert; SU.sel.clear(); majInsp(); dessiner(); } else allerFolio(i); } }, `${i + 1} · ${f.titre}`));
   chips.push(h('button', { type: 'button', class: 'chip', id: 'schNouveau', title: 'Nouveau folio', onclick: () => ajouterFolio() }, '+ Folio'));
   bar.replaceChildren(h('div', { class: 'sch-folios' }, chips),
-    h('div', { class: 'sch-acts' }, h('button', { type: 'button', class: 'btn sm' + (SU.test ? ' pri' : ''), id: 'schTester', 'aria-pressed': String(!!SU.test), title: 'Tester le fonctionnement du schéma', onclick: () => basculerTest() }, SU.test ? 'Tester : actif' : 'Tester'), btn('Modèles', ouvrirModeles, 'sm'), btn('Depuis le tableau', importerTableau, 'sm'), btn('Listes', () => ouvrirListes('nom'), 'sm'), btn('Exporter', ouvrirExport, 'sm pri')));
+    h('div', { class: 'sch-acts' }, h('button', { type: 'button', class: 'btn sm' + (SU.test ? ' pri' : ''), id: 'schTester', 'aria-pressed': String(!!SU.test), title: 'Tester le fonctionnement du schéma', onclick: () => basculerTest() }, SU.test ? 'Tester : actif' : 'Tester'), btn('Modèles', ouvrirModeles, 'sm'), P.seulSchemas ? null : btn('Depuis le tableau', importerTableau, 'sm'), btn('Listes', () => ouvrirListes('nom'), 'sm'), btn('Exporter', ouvrirExport, 'sm pri')));
 }
 function majHint() {
   const el = $('#schHint'); if (!el) return;
@@ -495,7 +498,7 @@ function majInsp() {
 function videInsp() {
   return [inspHead('Schémas électriques', 'Indépendants du plan du bâtiment'), body(
     h('p', { class: 'note' }, 'Dessinez ici des schémas développés (commande et puissance), de distribution, de borniers ou de principe, sur des folios A3 avec cartouche. Repères, numéros de fils, renvois croisés, nomenclature et borniers sont calculés automatiquement.'),
-    sec('Commencer', btns(btn('Folio vide', () => ajouterFolio(), 'pri'), btn('Modèles', ouvrirModeles), btn('Depuis le tableau du plan', importerTableau))))];
+    sec('Commencer', btns(btn('Folio vide', () => ajouterFolio(), 'pri'), btn('Modèles', ouvrirModeles), P.seulSchemas ? null : btn('Depuis le tableau du plan', importerTableau))))];
 }
 function folioInsp(f) {
   const fs = sch().folios, i = SU.fi;

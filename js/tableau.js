@@ -1,7 +1,7 @@
 /* Calque — module « tableau » : onglet « Tableau électrique » : schéma unifilaire, coffret.
    Module JavaScript natif (aucune compilation). Les dépendances sont importées explicitement ci-dessous. */
 import { nomenclatureTableau } from './nomenclature.js';
-import { $, $$, EXT, IDX, NF0, NF1, P, estExterieure, bboxOf, clamp, fmtArea, isNum, labelPoint, ui, uid, vadd, vmul, txtCal, txtSec } from './noyau.js';
+import { $, $$, EXT, IDX, NF0, NF1, P, S, estExterieure, saveSettings, bboxOf, clamp, fmtArea, isNum, labelPoint, ui, uid, vadd, vmul, txtCal, txtSec } from './noyau.js';
 import { geo, roomOfLabel } from './geometrie.js';
 import { ELEC_BY } from './symboles.js';
 import { FONT_UI, V } from './rendu2d.js';
@@ -16,6 +16,7 @@ import { snapshot } from './historique.js';
 import { openFileModal } from './export.js';
 import { pastille, rapportDuPlan, rapportView } from './reglesui.js';
 import { v3Show } from './vue3d.js';
+import { vueAutorisee } from './onglets.js';
 import { badgeDonnee, bilanView, ficheButton } from './fiche.js';
 import { metresView } from './metres.js';
 import { quantPatch, quantView } from './quantitatifui.js';
@@ -239,6 +240,9 @@ function panelSVG(col, selId) {
 
 /* ---------------- vue d'ensemble de l'onglet ---------------- */
 function setView(v) {
+  /* schéma seul : seul l'onglet Schémas ; ouvrir le chantier allume le mode chantier (réglage, onglets.js) */
+  v = vueAutorisee(v);
+  if (v === 'chantier' && !S.chantier) { S.chantier = true; saveSettings(); }
   ui.view = v;
   try { localStorage.setItem('calque.view', v); } catch (e) { }
   const planLike = v === 'plan' || v === 'chantier';
