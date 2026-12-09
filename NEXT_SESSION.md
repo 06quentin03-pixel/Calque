@@ -30,6 +30,9 @@ Avant toute modification :
 4. Menu › **Comprendre les calculs** : la page des calculs, puis « ← Retour ».
 5. Menu › **Créer un schéma** : un « Nouveau schéma » avec un folio, seul l'onglet Schémas en haut. Il apparaît dans Mes plans (qui a aussi le bouton « Créer un schéma »).
 6. Sur ce schéma : Menu › **Ajouter un plan du bâtiment à ce schéma** → tous les onglets reviennent, le folio est gardé.
+7. Contacts : poser deux bobines (Symboles › Relais), puis un contact NO : les bobines sont encadrées en vert ; toucher la bonne → « Contact associé à KA1 (bornes 13-14) ».
+8. Toucher une bobine › « Ajouter un contact » › Contact NF : chaque contact posé lui appartient. Toucher un contact › « Inverser en NO ».
+9. Sur ordinateur avec pavé tactile (Mac ou Windows) : deux doigts déplacent le plan et la feuille des schémas, tournent la 3D ; pincer zoome.
 
 ## Essais du 8 décembre 2026 (nuit) : références des normes
 1. Plan d'exemple › Schémas › Listes › **Normes** : 32 normes, la NF C 15-100 seule appliquée (extrait Legrand), les autres « texte non consulté ».

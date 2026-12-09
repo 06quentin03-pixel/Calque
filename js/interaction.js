@@ -1,6 +1,6 @@
 /* Calque — module « interaction » : interaction : vue, sélection, outils, aimantation, Apple Pencil.
    Module JavaScript natif (aucune compilation). Les dépendances sont importées explicitement ci-dessous. */
-import { $, C, DEG, EXT, IDX, isNum, NF0, P, S, estExterieure, bboxOf, clamp, fmtArea, fmtLen, fmtLenU, inPoly, levelOf, levelsSorted, lineX,
+import { $, C, DEG, EXT, IDX, brancherPincementMac, typeMolette, zoomPince, isNum, NF0, P, S, estExterieure, bboxOf, clamp, fmtArea, fmtLen, fmtLenU, inPoly, levelOf, levelsSorted, lineX,
   nodeOf, projSeg, saveSettings, setGEO, setP, snapTo, touch, ui, uid, vadd, vdir, vdist, vdot, vlen, vmid, vmul,
   vnorm, vperp, vsub } from './noyau.js';
 import { geo, roomOfLabel, syncRooms } from './geometrie.js';
@@ -496,8 +496,10 @@ cv.addEventListener('pointerleave', (e) => { if ((e.pointerType === 'mouse' || e
 cv.addEventListener('wheel', (e) => {
   e.preventDefault();
   const sp = evPos(e);
-  if (e.ctrlKey || e.metaKey) { zoomAt(sp.x, sp.y, Math.exp(-e.deltaY * 0.012)); return; }
-  const mouseWheel = e.deltaMode === 1 || (e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+  /* pavé tactile (Mac, Windows) : pincer = zoomer, glisser à deux doigts = déplacer ; souris : réglage S.molette (noyau.js, typeMolette) */
+  const tm = typeMolette(e);
+  if (tm === 'pince') { zoomAt(sp.x, sp.y, zoomPince(e)); return; }
+  const mouseWheel = tm === 'souris';
   /* réglage « Molette : faire défiler » (ordinateur) : la molette déplace le plan, Maj = de côté, Ctrl = zoom */
   if (S.molette === 'defiler' && mouseWheel) {
     const k = e.deltaMode === 1 ? 40 : 1;
@@ -507,6 +509,7 @@ cv.addEventListener('wheel', (e) => {
   if (mouseWheel) zoomAt(sp.x, sp.y, Math.exp(-Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120) * (e.deltaMode === 1 ? 0.06 : 0.0018)));
   else { V.ox -= e.deltaX; V.oy -= e.deltaY; requestRender(); }
 }, { passive: false });
+brancherPincementMac(cv, (x, y, k) => zoomAt(x, y, k));
 
 function panDrag(sp0, onTap) {
   const ox0 = V.ox, oy0 = V.oy; let moved = false;

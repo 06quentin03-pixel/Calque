@@ -1,5 +1,14 @@
 # CHANGELOG — historique des modifications
 
+## 2026-12-09 (suite) — Contacts associés en touchant la bobine, raccourcis des schémas, pavé tactile
+Demandes de l'utilisateur : poser un contact simplement et l'associer à une bobine en touchant la bobine ; d'autres raccourcis « du même style » dans Schémas ; un pavé tactile plus simple sur Mac et Windows.
+- **Contact** (`schemaui.js`) : il se pose sans question. Une seule bobine possible : associé tout de suite. Plusieurs : les bobines possibles sont encadrées en vert, le contact en orange, et le bandeau « Associer » propose de toucher la bonne (sur n'importe quel folio) ou de choisir son repère ; « Plus tard » ou Échap pour laisser le contact sans bobine. Avant, le contact prenait le repère de la dernière bobine posée, parfois la mauvaise.
+- Panneau d'un contact : « Associer à une bobine » / « Changer de bobine » (touche A), « Inverser en NO / NF » (touche I) ; case Repère « Pas encore associé » tant qu'il ne l'est pas.
+- Panneau d'une bobine : **« Ajouter un contact »** (Contact NO, Contact NF, Puissance 3 pôles pour KM, Temporisé NO/NF pour KT) : les contacts posés appartiennent directement à cette bobine.
+- Clavier des schémas : D (dupliquer, aussi Ctrl D), M (miroir), A, I ; Ctrl + lettre ne déclenche plus l'outil de la lettre. Aide « Gestes et raccourcis » : section Schémas.
+- **Pavé tactile** (`typeMolette`, `zoomPince`, `brancherPincementMac` dans `noyau.js`) : glisser à deux doigts déplace la vue (plan, schémas ; avant, dans Schémas, cela zoomait) et tourne autour de la maquette en 3D (Maj : la déplacer ; en visite : regarder) ; pincer zoome partout, y compris dans Safari sur Mac (gestes « gesture »). La molette d'une souris garde le réglage « Zoomer / Faire défiler ». Reconnaissance : `wheelDeltaY = −3 × deltaY` (Chrome, Edge, Safari), pas de 120 = molette, lignes = molette (Firefox), élan du pavé suivi 0,4 s.
+- Aucun changement du format. Tests : `tests/contacts.test.mjs` (2), `tests/pavetactile.test.mjs` (2) ; suite complète lancée (moteurs partagés `noyau.js`, `interaction.js`).
+
 ## 2026-12-09 — Onglets simplifiés, mode chantier en réglage, « Créer un schéma », plantage de l'onglet Schémas corrigé
 Demande de l'utilisateur (capture d'écran sur ordinateur) : un plantage en ouvrant l'onglet Schémas d'un nouveau plan, et rendre Calque plus simple.
 - **Plantage corrigé** : dans l'onglet Schémas d'un plan sans folio, passer la souris (ou le doigt) sur la feuille grise appelait `toucher()` sans folio (« Cannot read properties of null (reading 'syms') », `schemaui.js`). `survol`, `toucher`, `accroche` et `objetParId` acceptent maintenant l'absence de folio.

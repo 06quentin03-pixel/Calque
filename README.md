@@ -27,6 +27,8 @@ En haut de l'écran : quatre onglets (Plan, 3D, Tableau, Schémas). Le **mode ch
 | **Schémas** | Folios A3 : environ 1 300 symboles (Calque et collection QElectroTech), repères, renvois croisés, borniers, nomenclature, fiches des composants, contrôles des raccordements, mode « Tester » qui simule le schéma |
 | **Calculs** (Menu › Comprendre les calculs) | Chaque calcul fait par Calque expliqué : à quoi il sert, la formule, le sens des lettres, un essai en direct |
 
+Sur ordinateur, le pavé tactile (Mac, Windows) est reconnu : glisser à deux doigts déplace la vue (en 3D : tourne autour), pincer zoome. Dans Schémas, un contact s'associe à sa bobine en touchant la bobine.
+
 Autres fonctions : variantes (économique, standard, haut de gamme…), concepteur d'éclairage (fichiers IES / LDT), déperditions thermiques et note de calcul du chauffage, chauffe-eau, piscine, assistant « Où en est mon projet ? ».
 Exports : dossier PDF, PDF à l'échelle, PNG, SVG, DXF, CSV.
 

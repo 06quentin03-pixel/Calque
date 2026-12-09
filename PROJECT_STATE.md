@@ -164,6 +164,8 @@ Conséquence : les contrôles In ≤ Iz, chute de tension maximale et pouvoir de
 - Schéma seul : `P.seulSchemas = true` (facultatif, format v21 inchangé). Seul l'onglet Schémas ; toute autre vue demandée reste sur Schémas (sauf Calculs).
 - Onglet Chantier : masqué tant que `S.chantier` est éteint ; `setView('chantier')` allume le réglage. Plus d'onglet Calculs (Menu).
 - Plantage corrigé : `schemaui.js` (survol / toucher sans folio).
+- Contacts : `SU.attente` (contact qui attend sa bobine), `bobinesPour`, `associer`, `attendreBobine`, `SU.repImpose` (« Ajouter un contact » d'une bobine), `inverserContact` (`schemaui.js`). Le moteur `schema.js` n'a pas changé (`repereNouveau` reste utilisé pour les autres symboles).
+- Pavé tactile : `typeMolette(e)` → 'pince' | 'pave' | 'souris', `zoomPince`, `brancherPincementMac` (`noyau.js`), utilisés par le plan (`interaction.js`), les schémas et la 3D (`v3Wheel`).
 
 ## Tests
 - Décompte au 8 décembre 2026 : **58 fichiers de test**, environ 262 tests déclarés. Depuis le 23 novembre 2026, seuls les tests des modules touchés sont lancés (règle 8 de `CLAUDE.md`) : `bibelec` (4), `elecverif` (6), `referentiels` (3), `qet` (6) ajoutés en décembre ; dernière suite complète lancée pour le format v21.
