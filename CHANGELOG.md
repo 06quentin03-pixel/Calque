@@ -1,5 +1,12 @@
 # CHANGELOG — historique des modifications
 
+## 2026-12-09 (soir) — Mode Tester au doigt, étiquettes sur les bornes, « Brancher sur le secteur »
+Question de l'utilisateur (capture d'un schéma avec alimentation G1, automaintien S2 / KM1) : « L et N ne sont pas raccordés », puis « l'automaintien ne marche pas ».
+- **Mode Tester au doigt** (`schemaui.js`) : avec le réglage Apple Pencil (activé au premier contact du stylet), le doigt ne faisait que déplacer la feuille, même en mode Tester : il n'appuyait pas sur les boutons (S2…). En mode Tester, le doigt actionne maintenant boutons et interrupteurs ; sur le fond, il déplace toujours la feuille. Le moteur faisait bien l'automaintien (vérifié).
+- **Bornes accolées** (`equipotentielles`, `schema.js`) : une étiquette de potentiel posée directement sur une borne, ou deux bornes l'une sur l'autre, sont reliées sans fil (avant : il fallait un fil). Ces liaisons sans fil ne prennent pas de numéro automatique (`sansFil`) et ne figurent pas dans la liste des fils : numéros des fils existants inchangés.
+- **« Brancher sur le secteur (L et N) »** : panneau d'une alimentation ou d'un transformateur dont l'entrée n'est pas raccordée ; pose les étiquettes L et N sur les deux bornes d'entrée, tournées vers l'extérieur.
+- Tests : `tests/automaintien.test.mjs` (4) ; schémas, contrôles, QElectroTech, demandes, contacts, fiches, normes, exemple, DXF, documents : 58/58. Branche `claude/automaintien-secteur-6293`.
+
 ## 2026-12-09 (suite) — Contacts associés en touchant la bobine, raccourcis des schémas, pavé tactile
 Demandes de l'utilisateur : poser un contact simplement et l'associer à une bobine en touchant la bobine ; d'autres raccourcis « du même style » dans Schémas ; un pavé tactile plus simple sur Mac et Windows.
 - **Contact** (`schemaui.js`) : il se pose sans question. Une seule bobine possible : associé tout de suite. Plusieurs : les bobines possibles sont encadrées en vert, le contact en orange, et le bandeau « Associer » propose de toucher la bonne (sur n'importe quel folio) ou de choisir son repère ; « Plus tard » ou Échap pour laisser le contact sans bobine. Avant, le contact prenait le repère de la dernière bobine posée, parfois la mauvaise.
