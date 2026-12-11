@@ -117,7 +117,7 @@ test('écran : « Tirer les câbles » depuis Équipement minimal (boîtes propo
     const cid = (P.elec.find((e) => e.type === 'pc' && Math.abs(e.x - 563.5) < 1 && Math.abs(e.y - 55) < 1) || {}).cid;
     const piece = (nom) => { const r = G.geo('L0').rooms.find((q) => q.label && q.label.name === nom); return { lv: 'L0', nom, poly: r.poly, loop: r.loop, aire: r.area / 1e4 }; };
     const types = (nom) => E.equiperPiece(P, piece(nom)).manque.map((m) => m.type);
-    return { boites: bx.length, complet: C.cheminCircuit(P, cid).complet, plafond: P.ducts.filter((d) => d.cid === cid).every((d) => d.pose === 'plafond'), cuisine: types('Cuisine'), sdb: types('Salle de bain'), cables: E.cablesATirer(P, piece('Cuisine')).length };
+    return { boites: bx.length, complet: C.cheminCircuit(P, cid).complet, plafond: P.ducts.filter((d) => d.cid === cid && d.ver !== 'chantier').every((d) => d.pose === 'plafond'), cuisine: types('Cuisine'), sdb: types('Salle de bain'), cables: E.cablesATirer(P, piece('Cuisine')).length };
   });
   assert.ok(ex.boites >= 2, 'boîtes de dérivation dans la maison'); assert.ok(ex.complet); assert.ok(ex.plafond);
   assert.ok(ex.cuisine.includes('pc_hotte'), 'prise de la hotte proposée'); assert.ok(ex.sdb.includes('sortie_rad'), 'sortie du sèche-serviettes proposée');

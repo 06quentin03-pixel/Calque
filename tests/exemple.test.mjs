@@ -45,7 +45,7 @@ test('plan d’exemple : toutes les fonctions y sont (phases 1 à 7, DXF, quanti
     };
   });
   assert.equal(r.name, 'Exemple : maison et atelier');
-  assert.equal(r.v, 21);
+  assert.equal(r.v, 22);
   // dessin (phase 1-2) : 2 niveaux, pièces nommées, portes, fenêtres, ouvertures
   assert.equal(r.levels, 2);
   for (const n of ['Séjour', 'Atelier', 'Local technique', 'Bureau d’atelier', 'Open space', 'Salle de réunion']) assert.ok(r.rooms.includes(n), n);
@@ -125,7 +125,7 @@ test('plan d’exemple : module « Plans électriques » (calques, vue enregistr
       demandes: await (async () => { const CH = await import('./js/cheminement.js'); const g = P.ducts.find((d) => d.pose === 'cloison'), sr = P.elec.find((e) => e.type === 'sortie_rad');
         return { cloison: !!g && g.z === 20, mur: P.elec.some((e) => e.type === 'derivation_mur'), sortie: !!sr && sr.p > 0 && !!sr.cid, raccordee: !!sr && CH.cheminCircuit(P, sr.cid).points.find((x) => x.id === sr.id).dist != null }; })() };
   });
-  assert.equal(r.v, 21);
+  assert.equal(r.v, 22);
   assert.deepEqual(Object.keys(r.calques).sort(), ['cotations', 'faibles', 'mobilier']);
   assert.ok(r.vmc >= 3, 'gaines de VMC dans leur calque');
   assert.equal(r.vues.length, 1); assert.ok(r.vues[0].circs >= 1); assert.equal(r.vueOk, true);
@@ -187,8 +187,10 @@ test('plan d’exemple : module « Plans électriques » (calques, vue enregistr
   assert.deepEqual(pa.modes, ['couche', 'goulotte', 'libre', 'libre']); assert.equal(pa.dessus, 'chauffe');
   /* onglet « Schémas » : modèles et distribution importée du tableau, sans erreur de schéma */
   const sc = await page.evaluate(async () => { const N = await import('./js/noyau.js'), S = await import('./js/schema.js'), V = await import('./js/elecverif.js'); const s = N.P.schemas;
-    return { n: s.folios.length, types: [...new Set(s.folios.map((f) => f.type))].sort(), err: S.controlesSchema(s).filter((x) => x.niveau === 'erreur').length, racc: V.controlesRaccordements(s).map((x) => [x.niveau, s.folios[x.fi] ? s.folios[x.fi].titre : '', x.msg]), sansRegle: V.controlerTout(s).filter((x) => !x.regle).length, nom: S.nomenclature(s).lignes.length, bor: S.borniers(s).map((b) => b.rep), disj: s.folios.filter((f) => f.type === 'distribution').reduce((t, f) => t + f.syms.filter((y) => y.t === 'disj2').length, 0), circ: N.P.circuits.length, qet: s.folios.some((f) => f.syms.some((y) => y.t.startsWith('qet:') && y.rep === 'KA1')), car: S.nomenclature(s).lignes.filter((l) => l.car).map((l) => l.car) }; });
-  assert.ok(sc.n >= 6); assert.ok(sc.qet, 'symboles QElectroTech (bobine et contact KA1)'); assert.ok(sc.car.includes('In 2 A · courbe C · 1P+N') && sc.car.includes('Uc 230 V · alternatif (~)'), 'caractéristiques saisies (fiches des composants) : ' + sc.car.join(' / ')); assert.deepEqual(sc.types, ['developpe', 'distribution', 'principe']);
+    return { n: s.folios.length, types: [...new Set(s.folios.map((f) => f.type))].sort(), err: S.controlesSchema(s).filter((x) => x.niveau === 'erreur').length, racc: V.controlesRaccordements(s).map((x) => [x.niveau, s.folios[x.fi] ? s.folios[x.fi].titre : '', x.msg]), sansRegle: V.controlerTout(s).filter((x) => !x.regle).length, nom: S.nomenclature(s).lignes.length, bor: S.borniers(s).map((b) => b.rep), disj: s.folios.filter((f) => f.type === 'distribution').reduce((t, f) => t + f.syms.filter((y) => y.t === 'disj2').length, 0), circ: N.P.circuits.length, qet: s.folios.some((f) => f.syms.some((y) => y.t.startsWith('qet:') && y.rep === 'KA1')), car: S.nomenclature(s).lignes.filter((l) => l.car).map((l) => l.car), autoDev: s.folios.filter((f) => f.auto === 'developpe').length, autoCab: s.folios.filter((f) => f.auto === 'cablage').length, fn: s.folios.some((f) => f.fils.some((w) => w.fn === 'NAV')) }; });
+  assert.ok(sc.n >= 6); assert.ok(sc.qet, 'symboles QElectroTech (bobine et contact KA1)'); assert.ok(sc.car.includes('In 2 A · courbe C · 1P+N') && sc.car.includes('Uc 230 V · alternatif (~)'), 'caractéristiques saisies (fiches des composants) : ' + sc.car.join(' / ')); assert.deepEqual(sc.types, ['cablage', 'developpe', 'distribution', 'principe']);
+  /* schéma automatique du plan (11 décembre 2026) : développé et câblage de trois circuits (va-et-vient, télérupteur, prises) */
+  assert.ok(sc.autoDev >= 1 && sc.autoCab >= 3 && sc.fn, `schéma automatique : ${sc.autoDev} développé, ${sc.autoCab} câblage`);
   /* contrôles des raccordements : seules les erreurs volontaires du folio d'exercice */
   const ex = sc.racc.filter((x) => /^Exercice/.test(x[1]));
   assert.deepEqual(sc.racc.filter((x) => !/^Exercice/.test(x[1]) && x[0] !== 'suggestion'), [], 'aucun constat hors du folio d’exercice');
@@ -225,12 +227,13 @@ test('plan d’exemple : câbles à tirer et raccordement en boîtes de dérivat
   await page.click('#btnMenu'); await page.click('#menuPop button:has-text("Ouvrir le plan d’exemple")'); await wait(page, 600);
   const r = await page.evaluate(async () => {
     const N = await import('./js/noyau.js'), C = await import('./js/cheminement.js'), E = await import('./js/equipement.js'), G = await import('./js/geometrie.js');
-    const P = N.P, bx = P.elec.filter((e) => e.type === 'derivation' && e.lv === 'L0' && e.x < 1000);
+    const P = N.P, bx = P.elec.filter((e) => e.type === 'derivation' && e.lv === 'L0' && e.x < 1000 && e.ver !== 'chantier');
     const parBoite = bx.map((b) => P.ducts.filter((d) => d.a === b.id || d.b === b.id).length);
     const cid = (P.elec.find((e) => e.type === 'pc' && Math.abs(e.x - 563.5) < 1 && Math.abs(e.y - 55) < 1) || {}).cid;
     const ch = C.cheminCircuit(P, cid);
     const cuisine = G.geo('L0').rooms.find((q) => q.label && q.label.name === 'Cuisine');
-    return { boites: bx.length, parBoite, complet: ch.complet, points: ch.points.length, poses: [...new Set(P.ducts.filter((d) => d.cid === cid).map((d) => d.pose))],
+    return { boites: bx.length, parBoite, complet: ch.complet, points: ch.points.length, poses: [...new Set(P.ducts.filter((d) => d.cid === cid && d.ver === 'lisible').map((d) => d.pose))],
+      versions: { lisible: P.ducts.filter((d) => d.cid === cid && d.ver === 'lisible').length, chantier: P.ducts.filter((d) => d.cid === cid && d.ver === 'chantier').length, completL: C.cheminCircuit(C.planEnVersion(P, 'lisible'), cid).complet },
       cables: E.cablesATirer(P, { lv: 'L0', poly: cuisine.poly, loop: cuisine.loop }).length,
       auto: { boites: bx.every((b) => b.auto), gaines: P.ducts.filter((d) => d.cid === cid).every((d) => d.auto), tous: C.cheminementsASupprimer(P).suppr.length } };
   });
@@ -238,6 +241,8 @@ test('plan d’exemple : câbles à tirer et raccordement en boîtes de dérivat
   assert.ok(r.parBoite.every((n) => n >= 3), 'chaque boîte dessert plusieurs appareils : ' + r.parBoite);
   assert.ok(r.complet && r.points >= 6); assert.deepEqual(r.poses, ['plafond']);
   assert.ok(r.cables > 0, 'la cuisine a des câbles à tirer');
+  /* deux cheminements (v22) : lisible (boîtes) et chantier, chacun complet */
+  assert.ok(r.versions.lisible > 0 && r.versions.chantier > 0 && r.versions.completL, JSON.stringify(r.versions));
   /* suppression des cheminements (11 décembre 2026) : gaines et boîtes du moteur marquées « auto », supprimables d'un coup */
   assert.ok(r.auto.boites && r.auto.gaines && r.auto.tous > 0, JSON.stringify(r.auto));
   /* descente dans le mur (demande du 16 novembre 2026) : la gaine d'une prise arrive dans la couche de passage du mur, au-dessus d'elle ;
@@ -273,7 +278,7 @@ test('plan d’exemple : toit et panneaux solaires, terrasses, piscine, abri en 
       knx: { lignes: K.lignesKNX(P).lignes.length, isoles: K.lignesKNX(P).isoles.length, groupes: (P.knx.groupes || []).length, nc: K.controlesKNX(P).filter((c) => c.st === 'non_conforme').length,
         alim: P.elec.filter((e) => e.type === 'knx_alim' && e.cid).length } };
   });
-  assert.equal(r.v, 21);
+  assert.equal(r.v, 22);
   assert.equal(r.toit.forme, '2pans'); assert.ok(r.toit.pv >= 10, 'panneaux sur le pan sud : ' + r.toit.pv); assert.equal(r.toit.kwc, 'saisie'); assert.equal(r.toit.sud, 'sud');
   assert.deepEqual(r.terrasses, ['Terrasse', 'Plage de la piscine']);
   assert.ok(r.piscine); assert.deepEqual(r.volumes, ['proj_piscine'], 'seul le projecteur 12 V est dans les volumes');

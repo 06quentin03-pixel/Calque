@@ -74,8 +74,8 @@ const PAR_TYPE = {
   sect3: 'sectionneur', sectfus3: 'sectionneur', fusible: 'fusible', relth3: 'relais_thermique', parafoudre: 'parafoudre',
   bobine_km: 'contacteur', km3: 'contacteur', km2: 'contacteur', bobine_ka: 'relais', bobine_kt: 'relais_temporise', bobine_tl: 'telerupteur', minuterie: 'minuterie',
   contact_no: 'contact', contact_nf: 'contact', contact_tno: 'contact', contact_tnf: 'contact', contact_th: 'contact',
-  bp_no: 'bouton_poussoir', bp_nf: 'bouton_poussoir', au: 'arret_urgence', inter: 'interrupteur', vv: 'va_et_vient', fdc: 'fin_de_course', detecteur: 'detecteur',
-  voyant: 'voyant', sonnerie: 'sonnerie', moteur3: 'moteur_tri', moteur1: 'moteur_mono', lampe: 'lampe', chauffage: 'chauffage', prise: 'prise',
+  bp_no: 'bouton_poussoir', bp_nf: 'bouton_poussoir', au: 'arret_urgence', inter: 'interrupteur', vv: 'va_et_vient', permut: 'va_et_vient', fdc: 'fin_de_course', detecteur: 'detecteur',
+  voyant: 'voyant', sonnerie: 'sonnerie', moteur3: 'moteur_tri', moteur1: 'moteur_mono', lampe: 'lampe', chauffage: 'chauffage', prise: 'prise', prise_t: 'prise',
   transfo: 'transformateur', alim: 'alimentation', variateur: 'variateur', compteur: 'compteur', api_e4: 'automate', api_s4: 'automate',
   borne: 'borne', pot: 'potentiel', renvoi: 'renvoi', terre: 'terre',
 };

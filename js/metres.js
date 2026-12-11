@@ -12,7 +12,8 @@ import { badgeDonnee, champDonnee, openFiche, pillStatut } from './fiche.js';
 import { lignesCircuits, listeMateriel, remplissageGaines } from './materiel.js';
 import { messageAuto, raccorderAuto } from './routeui.js';
 import { toast } from './interface.js';
-import { appliquerSuppression, cheminementsASupprimer, tableauDu } from './cheminement.js';
+import { aDeuxVersions, appliquerSuppression, cheminementsASupprimer, tableauDu } from './cheminement.js';
+import { afterFilter } from './reseaux.js';
 import { touch } from './noyau.js';
 import { cleanLinks } from './electricite.js';
 import { closeModal, openModal } from './interface.js';
@@ -54,7 +55,10 @@ function longueursSection(lignes) {
     h('div', { class: 'ev-sum bi-sum' },
       box('Circuits raccordés par les gaines', `${raccordes} / ${lignes.length}`, raccordes < lignes.length ? 'les autres : longueur à saisir ou gaines à tracer' : null),
       box('Câble à commander', totalCmd ? fmt(totalCmd, 0) + ' m' : '—', `circuits raccordés seulement · réserve ${fmt(res.v, 0)} % (${LIB_STATUT[res.st].toLowerCase()})${partiels ? ` · ${partiels} circuit${partiels > 1 ? 's' : ''} incomplet${partiels > 1 ? 's' : ''} non compté${partiels > 1 ? 's' : ''}` : ''}`)),
-    h('p', { class: 'note' }, 'Longueurs mesurées sur le plan depuis le tableau principal, le long des gaines (verticales jusqu’aux appareils et passages entre étages compris). Vol d’oiseau : distance en ligne droite jusqu’au point le plus éloigné, pour comparaison. Câble : longueur pour desservir tous les points du circuit. À commander : câble + réserve, arrondi au mètre supérieur. Ces longueurs sont des estimations.'),
+    h('section', { id: 'vueGainesMetres' }, h('h3', null, 'Cheminement affiché'),
+      (() => { const sg = segCtl([{ v: 'lisible', n: 'Lisible' }, { v: 'chantier', n: 'Chantier' }], S.vueGaines === 'chantier' ? 'chantier' : 'lisible', (v) => { S.vueGaines = v; saveSettings(); afterFilter(); renderEvMain(); }); sg.id = 'vueGainesSeg'; return sg; })(),
+      h('p', { class: 'note' }, aDeuxVersions(P) ? '« Raccorder » trace deux cheminements : Lisible (gaines droites, faciles à lire) et Chantier (au plus court par les plafonds et les cloisons, prises repiquées, pour tirer vite). Le plan, la 3D et les exports montrent celui choisi ici ou dans les calques. Longueurs, câbles à commander, remplissage et matériel : toujours sur le cheminement Chantier.' : 'Après « Raccorder », deux cheminements : Lisible et Chantier. Les longueurs et les câbles à commander suivent le cheminement Chantier. Les gaines tracées à la main sont communes aux deux.')),
+    h('p', { class: 'note' }, 'Longueurs mesurées sur le plan depuis le tableau principal, le long des gaines (verticales jusqu’aux appareils et passages entre étages compris). Vol d’oiseau : distance en ligne droite jusqu’au point le plus éloigné, pour comparaison. Câble : longueur pour desservir tous les points du circuit. À commander : câble + réserve, arrondi au mètre supérieur. Ces longueurs sont des estimations, mesurées sur le cheminement Chantier.'),
     h('section', null, h('h3', null, 'Réserve de câble'),
       champDonnee(resBox, 'reserve', 'Réserve ajoutée à la longueur de câble', '%', { min: 0, max: 100, note: P.install && P.install.reserve ? null : `Sans saisie : ${fmt(res.v, 0)} %, estimée (${res.src}).` })),
     h('section', null, h('h3', null, 'Longueurs par circuit'), h('div', { class: 'ev-table bi-table' }, h('table', null,

@@ -12,7 +12,7 @@ import { btn, btns, closeModal, confirmBtn, h, openModal, setTool, toast } from 
 import { exportJSON } from './export.js';
 import { samplePlan } from './demarrage.js';
 import { EV, emit } from './evenements.js';
-import { nettoyerGaine, nettoyerZone } from './cheminement.js';
+import { DERIVATIONS, VERSIONS_CHEMIN, nettoyerGaine, nettoyerZone } from './cheminement.js';
 import { controlerPlan, reparerPlan } from './integrite.js';
 import { nettoyerEtude, nettoyerLum } from './eclairage.js';
 import { nettoyerPhotometrie } from './photometrie.js';
@@ -219,6 +219,23 @@ const MIGRATIONS = {
       if (!s || typeof s !== 'object' || !('car' in s)) continue;
       const c = nettoyerCar(s.car); if (c) s.car = c; else delete s.car;
     }
+    return p;
+  },
+  /* v21 → v22 (11 décembre 2026) : deux cheminements des gaines électriques, « lisible » et « chantier » (`ver` sur la gaine
+     et la boîte de dérivation) ; gaines et boîtes posées par « Raccorder » (`auto`). Les plans v21 n'en ont pas : leurs gaines
+     restent communes aux deux cheminements, rien n'est deviné ; valeurs invalides retirées. */
+  21(p) {
+    for (const d of Array.isArray(p.ducts) ? p.ducts : []) {
+      if (!d || typeof d !== 'object') continue;
+      if ('ver' in d && (d.sys !== 'elec' || !VERSIONS_CHEMIN.includes(d.ver))) delete d.ver;
+      if ('auto' in d && d.auto !== true) delete d.auto;
+    }
+    for (const e of Array.isArray(p.elec) ? p.elec : []) {
+      if (!e || typeof e !== 'object') continue;
+      if ('ver' in e && !(DERIVATIONS.has(e.type) && VERSIONS_CHEMIN.includes(e.ver))) delete e.ver;
+      if ('auto' in e && e.auto !== true) delete e.auto;
+    }
+    delete p.vueGaines; // plan de travail d'une version : jamais enregistré
     return p;
   },
 };

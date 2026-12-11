@@ -1,6 +1,6 @@
 # Architecture de Calque
 
-Mise à jour : 8 décembre 2026 (relecture complète : modules ajoutés depuis le 9 novembre — compositions, thermique, Calculs, électroménager intégré, simulation des schémas, ordinateur ; format v21).
+Mise à jour : 11 décembre 2026 (format v22 : deux cheminements, schéma automatique) ; avant : 8 décembre 2026 (relecture complète : modules ajoutés depuis le 9 novembre — compositions, thermique, Calculs, électroménager intégré, simulation des schémas, ordinateur ; format v21).
 
 ## Principe
 
@@ -52,6 +52,7 @@ Mise à jour : 8 décembre 2026 (relecture complète : modules ajoutés depuis l
 | `ossature.js` | Ossature bois à l'américaine : montants, poteaux d'appui, potelets, linteaux, lisses d'un mur | oui |
 | `vdi.js` | Câbles RJ45 en étoile depuis le coffret de communication (itinéraire au plafond, prises sans câble, longueurs) | oui |
 | `boites.js` | Raccordement d'un circuit en boîtes de dérivation : boîte au plafond de chaque pièce (position calculée, boîte libre reprise), gaines au plafond, descentes dans les cloisons | oui |
+| `raccchantier.js` | Cheminement « Chantier » d'un circuit (format v22) : au plus court par le plafond, descentes dans le mur, détour des zones interdites, prises repiquées (dans la cloison sur une même face), boîtes par pièce pour les autres circuits | oui |
 | `routeui.js` | Zones interdites (outil, dessin, inspecteur), proposition d'itinéraire, sections « Cheminement » et « Conflits » | non |
 | `materiel.js` | Remplissage des cheminements (« vérification nécessaire »), liste de matériel estimée | oui |
 | `photometrie.js` | Photométries des luminaires : lecture des fichiers IES (LM-63, type C) et LDT (EULUMDAT), symétries, intensité I(C, γ) (interpolation), flux intégré, nettoyage | oui |
@@ -112,6 +113,8 @@ Mise à jour : 8 décembre 2026 (relecture complète : modules ajoutés depuis l
 | `schemabiblio.js` | Bibliothèque unique des symboles de schéma : familles communes à Calque et QElectroTech, sous-familles, recherche | oui |
 | `qetindex.js`, `qet/*.js` | Fichiers **générés** par `outils/qet2calque.mjs` (ne pas modifier à la main) : catalogue et dessins des symboles QElectroTech | oui |
 | `schema.js` | Moteur des schémas : folios, équipotentielles et numéros de fils, repères, numéros de contacts, renvois croisés, nomenclature, borniers, liste des fils, contrôles, insertion dans un fil, modèles, import du tableau, dessin d'un folio, nettoyage v14 | oui |
+| `schemaauto.js` | Schéma développé automatique du plan : branches de chaque circuit (commandes, récepteurs), un folio par différentiel, remplacement des folios automatiques (`f.auto`) | oui |
+| `schemacablage.js` | Schéma de câblage automatique : un folio par circuit sur le cheminement chantier, boîtes et bornes, conducteurs colorés (`w.fn`), étiquettes de suite propres au circuit | oui |
 | `schemaui.js` | Onglet « Schémas » : feuille, gestes (Pencil, doigt, pincement), outils, bibliothèque, panneau de propriétés, listes, exports PDF / SVG / DXF | non |
 | `simulation.js` | Mode « Tester » des schémas : état des boutons, interrupteurs et protections, potentiels qui se propagent par les contacts fermés, récepteurs alimentés, auto-maintien, télérupteur, minuterie ; le schéma n'est jamais modifié | oui |
 | `incidents.js` | Filet contre les plantages : erreurs non prévues notées dans un journal local (`calque.incidents`), bandeau avec l'état réel de l'enregistrement ; chargé en premier par `main.js`, n'importe rien | oui (sauf bandeau) |
@@ -182,6 +185,8 @@ Chaque objet a un identifiant unique `id`. Les objets dessinés sur un étage on
 | Champs v15 | Escalier (`items[]`) : `tremie: 'aucune'` (l'étage du dessus garde son sol) ; pièce (`rooms[]`) : `ext` (terrasse ou balcon d'un seul niveau), `sol: 'vide'` (sol supprimé) ; passage `traversee` (`elec[]`) : colonne d'un tableau `col`, `tab`, taille `w` × `d` ; gaine (`ducts[]`) : `conds` (conducteurs choisis par circuit) |
 | `surfaces[]` (v20) | Toits et terrasses : `id`, `lv`, `kind` (`toit`/`terrasse`), `name`, `pts[]`, `z` (base ou dessus, cm au-dessus du sol du niveau), `e` (épaisseur), `forme` (`plat`, `1pan`, `2pans`, `4pans`), `pente` (°), `sens` (°), `mat`, `pignons`, `masque`, `pv` (panneaux : `pan`, `lm`, `hm`, `orient`, `marge`, `jeu`, `wc` { v, st, src }) |
 | `schemas…syms[].car` (v21) | Caractéristiques saisies d'un symbole de schéma : { clé: { `v` (nombre ou texte), `st` (`saisie`, `verifiee` avec `src`, `estimee`), `src` } } ; clés définies par le composant (`bibelec.js`) |
+| `ducts[].ver`, `elec[].ver` (v22) | Version du cheminement d'une gaine électrique ou d'une boîte de dérivation : `lisible` ou `chantier` ; absent = commune aux deux. Calculs sur `chantier` |
+| `schemas.folios[].auto`, `…fils[].fn` (v22) | Folio créé par « Schéma du plan » (`developpe` ou `cablage`) ; fonction du conducteur d'un fil (L, N, PE, R, NAV, CMD…) = sa couleur |
 | `knx` (v20) | KNX : `zone`, `groupes[]` (`id`, `adr` « 1/0/3 », `nom`, `dpt`, `cle`, `lv`, `room`) ; symbole : `e.knx` (`pa`, `ma`, `alim`) ; chauffe-eau : `e.ce` (`pers`, `usage`, `vol`, `p`, `q`, `dt`, `reseau`) ; mur : `incl`, `masque`, `oss` { `entraxe` } ; `install.nord` |
 | `zones[]` | Zones interdites aux cheminements (v6) : `id`, `lv`, `pts[]` (contour), `name` |
 | `photometries[]` | Photométries des luminaires (v7), lues dans des fichiers IES / LDT : `id`, `name`, `fab`, `file`, `fmt` (`ies`/`ldt`), `flux` et `p` (`{ v, st, src }`), `fluxLampes`, `C[]` et `G[]` (angles en degrés), `I[][]` (intensités en cd, une ligne par angle C) |

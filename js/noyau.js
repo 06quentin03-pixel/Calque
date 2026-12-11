@@ -125,6 +125,7 @@ const S = {
   thMur: 20, thCloison: 7, wallEnd: 'auto',
   filt: { off: [], circ: null }, ductSys: 'vmc', ductKind: null, ductPose: null, // dernier type et dernière pose de gaine choisis
   raccMode: 'boites', // raccordement automatique : 'boites' (boîtes de dérivation, plafond et cloisons) ou 'proche' (de proche en proche)
+  vueGaines: 'lisible', // cheminement affiché (v22) : 'lisible' (tracé droit, facile à lire) ou 'chantier' (au plus court, pour tirer et commander)
   barres: 'auto', molette: 'zoom', // ordinateur (pc.js) : barres de défilement 'auto' | 'oui' | 'non' ; molette 'zoom' ou 'defiler'
   selection: 'double', astuceSel: 0, // outil Sélection : 'double' (toucher deux fois pour choisir un objet, un seul toucher = naviguer) ou 'simple' (comme avant)
   lisible: true, // gros plans : textes qui se chevauchent masqués à l'écran (noms des petites pièces, cotes, étiquettes des câbles)
@@ -180,7 +181,7 @@ const IDX = { nodes: new Map(), walls: new Map(), openings: new Map(), items: ne
 let GEO = {};          // géométrie dérivée par niveau
 
 /* version du format des plans (migrations : MIGRATIONS dans stockage.js) */
-const PLAN_VERSION = 21;
+const PLAN_VERSION = 22;
 function blankPlan(name) {
   return {
     v: PLAN_VERSION, name: name || 'Nouveau plan',

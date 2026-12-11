@@ -16,7 +16,7 @@
    Position d'une boîte : point de la pièce qui rend la plus courte la somme des distances (en suivant des tronçons
    droits) jusqu'à ses points, à 30 cm au moins des murs, hors zone interdite et à l'écart des autres symboles.
    La boîte doit rester accessible (trappe de visite dans un faux plafond) : rappelé par l'écran. */
-import { DERIVATIONS, TRAVERSEE, ancrage, cheminCircuit, circuitsDe, isElecDuct, tableauDu } from './cheminement.js';
+import { DERIVATIONS, TRAVERSEE, ancrage, cheminCircuit, circuitsDe, dansVersion, isElecDuct, tableauDu, versionCalcul } from './cheminement.js';
 import { inPoly, itineraireEntre, raccorderCircuit } from './itineraire.js';
 
 const POSE_TECHNIQUE = 'plafond';
@@ -62,8 +62,8 @@ function placerBoite(poly, pts, autres, zones) {
 /* boîte déjà posée dans la pièce et utilisable par le circuit : aucune gaine raccordée ne porte un autre circuit */
 function boiteExistante(plan, lv, poly, cid) {
   for (const e of plan.elec || []) {
-    if (e.lv !== lv || !DERIVATIONS.has(e.type) || !inPoly(ancrage(e), poly)) continue;
-    const ds = (plan.ducts || []).filter((d) => isElecDuct(d) && (d.a === e.id || d.b === e.id));
+    if (e.lv !== lv || !DERIVATIONS.has(e.type) || !dansVersion(e, versionCalcul(plan)) || !inPoly(ancrage(e), poly)) continue;
+    const ds = (plan.ducts || []).filter((d) => isElecDuct(d) && dansVersion(d, versionCalcul(plan)) && (d.a === e.id || d.b === e.id));
     if (ds.every((d) => { const l = circuitsDe(d); return !l.length || (l.length === 1 && l[0] === cid); })) return e;
   }
   return null;
@@ -174,4 +174,4 @@ function raccorderEnBoites(plan, cid, opts = {}) {
   return out;
 }
 
-export { MARGE_MUR, POSE_TECHNIQUE, placerBoite, raccorderEnBoites };
+export { MARGE_MUR, POSE_TECHNIQUE, boiteExistante, mediane, placerBoite, raccorderEnBoites };

@@ -9,6 +9,7 @@ import { $, EXT, P, S, saveSettings, ui, uid } from './noyau.js';
 import { CALQUES, CALQUE_BY, VUES, appliquerVue, calqueVerrouille, calqueVisible, couleurCalque, etatVue, nomCalque, persoCalque,
   setCalqueVisible, vueCourante, vueParId, vuesDuPlan } from './calques.js';
 import { afterFilter, circsFiltre, openFilterPop } from './reseaux.js';
+import { aDeuxVersions } from './cheminement.js';
 import { commit, requestRender } from './interaction.js';
 import { closePops, h, renderInspector, showPop, toast } from './interface.js';
 import { EV, on } from './evenements.js';
@@ -109,6 +110,11 @@ function renderCalques() {
     h('div', { class: 'btns', style: 'padding:0 8px 6px' },
       saisieVue ? null : h('button', { type: 'button', class: 'btn sm', onclick: enregistrerVue }, 'Enregistrer cette vue'),
       h('button', { type: 'button', class: 'btn sm', onclick: () => { closePops(); openFilterPop($('#btnFilter')); } }, 'Filtres par famille')),
+    h('h4', null, 'Cheminement des gaines'),
+    (() => { const v = S.vueGaines === 'chantier' ? 'chantier' : 'lisible';
+      const pick = (x) => h('button', { type: 'button', class: 'chip pe-chip', 'aria-pressed': String(v === x), 'data-vue-gaines': x, onclick: () => { S.vueGaines = x; saveSettings(); apres(); } }, x === 'lisible' ? 'Lisible' : 'Chantier');
+      return h('div', null, h('div', { class: 'chips', id: 'vueGaines', style: 'padding:2px 8px 4px' }, pick('lisible'), pick('chantier')),
+        h('p', { class: 'note', style: 'padding:0 10px 6px' }, aDeuxVersions(P) ? (v === 'chantier' ? 'Chantier : au plus court par les plafonds et les cloisons, pour tirer vite. Les câbles à commander sont calculés sur ce cheminement.' : 'Lisible : gaines droites, faciles à lire. Les câbles à commander restent calculés sur le cheminement « chantier ».') : 'Les deux cheminements apparaissent après « Raccorder » (onglet Cheminements). Les gaines tracées à la main sont communes aux deux.')); })(),
     h('h4', null, 'Calques'),
     h('div', { class: 'cq-list' }, CALQUES.map(ligneCalque)),
     h('h4', null, 'Circuits affichés'),

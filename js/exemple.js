@@ -10,7 +10,9 @@ import { P, blankPlan, inPoly, projSeg, setP, touch, uid, vdot, vsub } from './n
 import { geo, syncRooms } from './geometrie.js';
 import { addWall, clampOpening } from './mutations.js';
 import { ELEC_BY, FURN_BY } from './symboles.js';
-import { generateFromPlan, circNumbers } from './electricite.js';
+import { generateFromPlan, circNumbers, roomAt } from './electricite.js';
+import { branchesCircuit, schemaDeveloppe } from './schemaauto.js';
+import { schemaCablage } from './schemacablage.js';
 import { makeElecFromDef, makeItemFromDef, newOpening } from './interaction.js';
 import { copyWalls, wallSideName } from './interface.js';
 import { appliquerAuMur, appliquerAuNiveau, placerDansCouche, placerPassages } from './compositions.js';
@@ -22,6 +24,8 @@ import { appliquerModele, depuisTableau, schemasDe } from './schema.js';
 import { colonneTableau } from './cheminement.js';
 import { raccorderCircuit } from './itineraire.js';
 import { raccorderEnBoites } from './boites.js';
+import { raccorderChantier } from './raccchantier.js';
+import { cheminCircuit, planEnVersion } from './cheminement.js';
 import { cablesRJ45, prisesSansCable } from './vdi.js';
 import { agcpLabel } from './elecdonnees.js';
 import { integrer, nouvelIntegre } from './integration.js';
@@ -580,10 +584,14 @@ function boitesExemple() {
   const cids = [de('pc', 563.5, 55)].map((e) => e && e.cid).filter(Boolean);
   const pieces = (lv) => geo(lv).rooms.map((r) => ({ nom: r.label ? r.label.name : '', poly: r.poly, loop: r.loop }));
   for (const cid of cids) {
-    const r = raccorderEnBoites(P, cid, { pieces, kind: 'icta' });
-    const ids = new Map();
-    for (const b of r.boites) ids.set(b.id, sym(b.lv, 'derivation', b.x, b.y, 0, { h: null, auto: true }).id);
-    for (const g of r.gaines) { const d = Object.assign({}, g, { id: uid('k'), mat: 'icta', dia: 20, auto: true, a: ids.get(g.a) || g.a, b: ids.get(g.b) || g.b }); delete d.len; P.ducts.push(d); }
+    const r = raccorderEnBoites(planEnVersion(P, 'lisible'), cid, { pieces, kind: 'icta' });
+    /* deux cheminements (format v22, 11 décembre 2026) : « lisible » (boîtes, tracé droit) puis « chantier » (au plus court) */
+    const rc = raccorderChantier(planEnVersion(P, 'chantier'), cid, { pieces, kind: 'icta' });
+    for (const [res, ver] of [[r, 'lisible'], [rc, 'chantier']]) {
+      const ids = new Map();
+      for (const b of res.boites) ids.set(b.id, sym(b.lv, 'derivation', b.x, b.y, 0, { h: null, auto: true, ver }).id);
+      for (const g of res.gaines) { const d = Object.assign({}, g, { id: uid('k'), mat: 'icta', dia: 20, auto: true, ver, a: ids.get(g.a) || g.a, b: ids.get(g.b) || g.b }); delete d.len; P.ducts.push(d); }
+    }
     touch();
   }
   /* câbles RJ45 (demande du 16 novembre 2026) : les deux prises RJ45 de la maison reliées au coffret de communication */
@@ -616,6 +624,16 @@ function schemasExemple() {
   fx.textes.push({ id: 'txEx', x: 200, y: 60, s: 'Exercice : ce folio contient 3 erreurs volontaires. Touchez le fond du folio : « Contrôles du schéma ».', taille: 3.5 });
   const inst = P.install || {};
   depuisTableau(sch, P, { reperes: circNumbers(), arrivee: `Arrivée : disjoncteur de branchement ${agcpLabel(inst.kva, inst.reseau)} (${inst.kva} kVA, valeurs estimées)` });
+  /* schéma automatique du plan (11 décembre 2026) : schéma développé et schéma de câblage (cheminement chantier) de trois
+     circuits représentatifs : va-et-vient, télérupteur, prises repiquées. « Schéma du plan › Mettre à jour » les refait
+     pour tous les circuits. */
+  const choix = new Set(), kinds = (c) => branchesCircuit(P, c).branches.map((b) => b.k);
+  const PC = planEnVersion(P, 'chantier'), complet = (c) => cheminCircuit(PC, c.id).complet;
+  const prendre = (test) => { const c = P.circuits.find((x) => !choix.has(x.id) && test(kinds(x)) && complet(x)) || P.circuits.find((x) => !choix.has(x.id) && test(kinds(x))); if (c) choix.add(c.id); };
+  prendre((k) => k.includes('vv')); prendre((k) => k.includes('tl')); prendre((k) => k.filter((x) => x === 'prise').length >= 4);
+  const lib = { reperes: circNumbers(), piece: (e) => { const r = roomAt(e); return r && r.label ? r.label.name : ''; }, seulement: choix };
+  sch.folios.push(...schemaDeveloppe(sch, P, lib).folios);
+  sch.folios.push(...schemaCablage(sch, P, lib).folios);
 }
 
 /* appareils du 17 novembre 2026 posés avant la génération du tableau (leurs circuits viennent de generateFromPlan,

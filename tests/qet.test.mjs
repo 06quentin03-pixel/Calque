@@ -183,10 +183,14 @@ test('mode « Tester » : boutons, protections, voyants et moteurs de la collect
 
 test('symboles de Calque inchangés : géométrie et ordre des bornes (les schémas enregistrés en dépendent)', async () => {
   const Y = await imp('schemasymboles.js');
-  const emp = crypto.createHash('sha1').update(JSON.stringify(Y.SYMBOLES.map((s) => [s.t, s.role || null, s.bornes.map((b) => [b.n, b.x, b.y])]))).digest('hex');
-  assert.equal(emp, EMPREINTE, 'ne jamais déplacer ni réordonner les bornes d’un symbole existant : créer un nouveau symbole');
+  const h = (l) => crypto.createHash('sha1').update(JSON.stringify(l.map((s) => [s.t, s.role || null, s.bornes.map((b) => [b.n, b.x, b.y])]))).digest('hex');
+  /* symboles d'avant le 11 décembre 2026 : empreinte d'origine ; symboles ajoutés ensuite : leur propre empreinte */
+  assert.equal(h(Y.SYMBOLES.filter((s) => !AJOUTES.includes(s.t))), EMPREINTE, 'ne jamais déplacer ni réordonner les bornes d’un symbole existant : créer un nouveau symbole');
+  assert.equal(h(AJOUTES.map((t) => Y.SYM_BY.get(t))), EMPREINTE_AJOUTES, 'bornes des symboles ajoutés le 11 décembre 2026 (permutateur, prise 2P+T)');
 });
 const EMPREINTE = '7e6acf0271d38882cc22300b7fe892588eb14b6e';
+const AJOUTES = ['permut', 'prise_t'];
+const EMPREINTE_AJOUTES = '1f26d0239b23c7c2b053781dfe795d14eaa6840d';
 
 test('écran : bibliothèque unique (familles, sous-familles, recherche, favori), pose d’un symbole QElectroTech, dessin, export SVG', async () => {
   const { ctx, page, errors } = await fresh();

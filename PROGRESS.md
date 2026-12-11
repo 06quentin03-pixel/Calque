@@ -1,6 +1,7 @@
 ## 11 décembre 2026 — Cheminements et schéma automatique (branche `claude/cheminements-schema-auto`)
 - Étape 1 : « Supprimer tous les cheminements » et « Supprimer » par circuit (onglet Cheminements, panneau d'un circuit) ; gaines et boîtes de « Raccorder » marquées `auto`. Tests : `suppression` (3).
-- À venir : étape 2 (deux cheminements « Lisible » / « Chantier », câbles commandés sur « Chantier »), étape 3 (schéma électrique automatique de chaque circuit : schéma développé et schéma de câblage).
+- Étape 2 : deux cheminements « Lisible » / « Chantier » créés ensemble par « Raccorder », un seul visible (calques, onglet Cheminements) ; câbles, gaines et remplissage calculés sur « Chantier » ; format v22. Tests : `deuxchemins` (5).
+- Étape 3 : Schémas › « Schéma du plan » : schéma développé (par différentiel) et schéma de câblage (par circuit, cheminement chantier, conducteurs en couleur, boîtes et bornes) ; « Mettre à jour depuis le plan » ; Tester. Symboles `permut`, `prise_t`. Tests : `schemaauto` (2).
 
 ## 9 décembre 2026 — Onglets simplifiés, « Créer un schéma »
 - Soir : mode Tester au doigt avec le réglage Apple Pencil (l'automaintien ne pouvait pas s'essayer au doigt), étiquette posée sur une borne = reliée, bouton « Brancher sur le secteur (L et N) ». Tests : `automaintien` (4). Branche `claude/automaintien-secteur-6293`.

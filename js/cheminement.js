@@ -59,6 +59,29 @@ function circuitsDe(d) {
   return out;
 }
 
+/* ---------------- deux cheminements : « lisible » et « chantier » (format v22, demande du 11 décembre 2026) ----------------
+   « Raccorder » calcule deux versions de chaque gaine (et boîte de dérivation) : `ver: 'lisible'` (tracé droit, facile à
+   lire) et `ver: 'chantier'` (au plus court, par les endroits cachés : pour tirer vite et commander le câble). Sans `ver` :
+   gaine commune aux deux (tracée à la main avant la v22, ou plan sans deux versions).
+   Les calculs (longueurs, câbles à commander, remplissage, matériel, conducteurs) suivent la version CHANTIER ; l'écran
+   montre la version choisie (réglage S.vueGaines). Un plan de travail d'une autre version : planEnVersion(plan, ver),
+   copie qui porte `vueGaines` (jamais enregistrée). */
+const VERSIONS_CHEMIN = ['lisible', 'chantier'];
+const NOM_VERSION = { lisible: 'Lisible', chantier: 'Chantier' };
+const versionCalcul = (plan) => (plan && plan.vueGaines === 'lisible' ? 'lisible' : 'chantier');
+const dansVersion = (o, ver) => !o || !o.ver || o.ver === ver;
+const VCACHE = new WeakMap();
+function planEnVersion(plan, ver) {
+  ver = ver === 'lisible' ? 'lisible' : 'chantier';
+  if (versionCalcul(plan) === ver) return plan;
+  let m = VCACHE.get(plan); if (!m) VCACHE.set(plan, (m = {}));
+  const c = m[ver];
+  if (c && Object.keys(plan).every((k) => k === 'vueGaines' || c[k] === plan[k])) return c;
+  return (m[ver] = Object.assign({}, plan, { vueGaines: ver }));
+}
+/* le plan a-t-il deux versions de cheminement ? */
+const aDeuxVersions = (plan) => (plan.ducts || []).some((d) => isElecDuct(d) && d.ver);
+
 /* ---------------- niveaux et hauteurs ---------------- */
 function niveau(plan, lv) { return (plan.levels || []).find((l) => l.id === lv) || null; }
 const hauteurNiveau = (L) => (L && isNum(L.h) && L.h > 0 ? L.h : 250);
@@ -185,7 +208,7 @@ function estLienKNX(d, E) {
 const PASSIFS = new Set(['tableau', 'tab_div', ...DERIVATIONS, 'gtl', TRAVERSEE]);
 const GCACHE = new WeakMap();
 function signature(plan) {
-  return JSON.stringify([(plan.circuits || []).map((c) => c.id), (plan.ducts || []).filter(isElecDuct), (plan.elec || []).map((e) => [e.id, e.lv, e.type, e.x, e.y, e.rot, e.h, e.to, e.cid, e.col, e.tab]), (plan.levels || []).map((l) => [l.id, l.elev, l.h])]);
+  return JSON.stringify([(plan.circuits || []).map((c) => c.id), (plan.ducts || []).filter(isElecDuct), (plan.elec || []).map((e) => [e.id, e.lv, e.type, e.x, e.y, e.rot, e.h, e.to, e.cid, e.col, e.tab]), versionCalcul(plan), (plan.levels || []).map((l) => [l.id, l.elev, l.h])]);
 }
 function grapheGaines(plan) {
   const sig = signature(plan), hit = GCACHE.get(plan);
@@ -196,7 +219,8 @@ function grapheGaines(plan) {
   const edge = (a, b, h, v, o = {}) => { const e = { id: edges.length, a, b, h, v, duct: o.duct || null, inc: o.inc || 0, kind: o.kind || 'h' }; edges.push(e); adj.get(a).push(e); adj.get(b).push(e); return e; };
   const hubs = new Map(); // passages et GTL : extrémités de gaines reliées entre elles
   const vertsByLv = new Map(); // pour les jonctions
-  const ducts = (plan.ducts || []).filter((d) => isElecDuct(d) && Array.isArray(d.pts) && d.pts.length >= 2 && !estLienRJ45(d, E) && !estLienKNX(d, E));
+  const ver = versionCalcul(plan);
+  const ducts = (plan.ducts || []).filter((d) => isElecDuct(d) && dansVersion(d, ver) && Array.isArray(d.pts) && d.pts.length >= 2 && !estLienRJ45(d, E) && !estLienKNX(d, E));
   for (const d of ducts) {
     const L = niveau(plan, d.lv), base = altNiveau(L), zr = hauteurParcours(plan, d);
     const Z = zr == null ? null : base + zr;
@@ -440,7 +464,9 @@ function nettoyerGaine(d) {
     const l = Array.isArray(d.cids) ? [...new Set(d.cids.filter((x) => typeof x === 'string' && x && x !== d.cid))] : [];
     if (l.length) d.cids = l; else delete d.cids;
   }
-  if (d.sys !== 'elec') for (const k of ['kind', 'pose', 'z', 'lw', 'lh', 'cids']) delete d[k];
+  if ('ver' in d && !VERSIONS_CHEMIN.includes(d.ver)) delete d.ver; // v22 : version du cheminement
+  if ('auto' in d && d.auto !== true) delete d.auto;
+  if (d.sys !== 'elec') for (const k of ['kind', 'pose', 'z', 'lw', 'lh', 'cids', 'ver']) delete d[k];
   return d;
 }
 /* zone interdite : { id, lv, pts: [{ x, y }] (3 points au moins), name } ; null si invalide */
@@ -455,6 +481,7 @@ function nettoyerZone(z) {
 
 export { RJ45_PRISES, RJ45_SOURCES, estKNX, estLienKNX, estLienRJ45 };
 export { appliquerSuppression, cheminementsASupprimer };
+export { NOM_VERSION, VERSIONS_CHEMIN, aDeuxVersions, dansVersion, planEnVersion, versionCalcul };
 export { DERIVATIONS, colonneTableau, membresColonne, poseAHauteur, tailleColonne, tracerALongueur };
 export { KINDS, PASSIFS, aCommander, cheminCircuit, grapheGaines, gainePourCircuit, longueurDuPlan, plusCourts, reserveDe, tableauDu, POSES, POSE_IDS, RESERVE_DEFAUT, TRAVERSEE, TYPES_CHEMIN, altNiveau, ancrage, circuitsDe, hauteurNiveau,
   hauteurParcours, hauteurSymbole, indexElec, isElecDuct, jumelle, kindOf, longueurGaine, longueurPolyligne, niveau,

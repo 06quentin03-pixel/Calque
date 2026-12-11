@@ -114,7 +114,8 @@ test('plans abîmés : chaque liste et chaque champ abîmé du plan d’exemple 
   const res = await page.evaluate(async () => {
     window.__E = []; addEventListener('error', (e) => window.__E.push(e.message));
     const St = await import('./js/stockage.js'); const R = await import('./js/interaction.js'); const E = await import('./js/exemple.js');
-    const base = () => JSON.parse(JSON.stringify(E.samplePlan()));
+    /* plan d'exemple généré une seule fois (une copie par essai) : sinon plus de 10 minutes pour les centaines d'essais */
+    const B0 = JSON.stringify(E.samplePlan()); const base = () => JSON.parse(B0);
     const image = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const out = [];
     const essai = async (nom, p) => {
