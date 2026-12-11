@@ -387,6 +387,46 @@ function tracerALongueur(pts, L, depuisFin) {
   return depuisFin ? out.reverse() : out;
 }
 
+/* ---------------- suppression des cheminements (demande du 11 décembre 2026) ---------------- */
+/* Gaines et boîtes posées par « Raccorder » : marquées `auto: true` à la validation (champ facultatif, sans migration ;
+   absent = origine inconnue : tracée à la main ou avant cette version).
+   cheminementsASupprimer(plan, { cid, manuelles }) calcule, SANS modifier le plan :
+   - cid absent : toutes les gaines automatiques du courant fort ; cid donné : celles qui portent ce circuit ;
+   - une gaine qui porte encore un autre circuit est gardée, seul ce circuit en est retiré (`retirer` : id → circuits restants) ;
+   - manuelles : true → aussi les gaines sans marque (jamais les câbles RJ45 ni le bus KNX, ni les conduits de VMC) ;
+   - boîtes de dérivation : supprimées si une gaine supprimée y arrivait, qu'il n'en reste aucune, et qu'elles sont
+     automatiques (ou sans marque avec `manuelles`).
+   Résultat : { suppr: [id], retirer: Map, boites: [id], auto: n, manuelles: n (gaines sans marque concernées) }. */
+function cheminementsASupprimer(plan, opts = {}) {
+  const E = indexElec(plan), cid = opts.cid || null;
+  const courantFort = (d) => isElecDuct(d) && !estLienRJ45(d, E) && !estLienKNX(d, E);
+  const suppr = new Set(), retirer = new Map();
+  let auto = 0, manuelles = 0;
+  for (const d of plan.ducts || []) {
+    if (!courantFort(d)) continue;
+    const cs = circuitsDe(d);
+    if (cid && !cs.includes(cid)) continue;
+    if (!d.auto) { manuelles++; if (!opts.manuelles) continue; } else auto++;
+    const reste = cid ? cs.filter((c) => c !== cid) : [];
+    if (reste.length) retirer.set(d.id, reste); else suppr.add(d.id);
+  }
+  const touchees = new Set(), restantes = new Set();
+  for (const d of plan.ducts || []) for (const k of ['a', 'b']) if (d[k]) (suppr.has(d.id) ? touchees : restantes).add(d[k]);
+  const boites = (plan.elec || []).filter((e) => DERIVATIONS.has(e.type) && touchees.has(e.id) && !restantes.has(e.id) && (e.auto || opts.manuelles)).map((e) => e.id);
+  return { suppr: [...suppr], retirer, boites, auto, manuelles };
+}
+/* applique le résultat de cheminementsASupprimer au plan (listes remplacées) ; renvoie le nombre de gaines touchées */
+function appliquerSuppression(plan, r) {
+  const out = new Set(r.suppr), bx = new Set(r.boites);
+  plan.ducts = (plan.ducts || []).filter((d) => !out.has(d.id));
+  for (const d of plan.ducts) {
+    const reste = r.retirer.get(d.id); if (!reste) continue;
+    d.cid = reste[0]; if (reste.length > 1) d.cids = reste.slice(1); else delete d.cids;
+  }
+  if (bx.size) plan.elec = (plan.elec || []).filter((e) => !bx.has(e.id));
+  return out.size + r.retirer.size;
+}
+
 /* ---------------- nettoyage (migration et import) ---------------- */
 /* champs v6 d'une gaine électrique : kind, pose, z (cm), lw / lh (mm), cids. Valeur invalide → retirée (rien de deviné). */
 function nettoyerGaine(d) {
@@ -414,6 +454,7 @@ function nettoyerZone(z) {
 }
 
 export { RJ45_PRISES, RJ45_SOURCES, estKNX, estLienKNX, estLienRJ45 };
+export { appliquerSuppression, cheminementsASupprimer };
 export { DERIVATIONS, colonneTableau, membresColonne, poseAHauteur, tailleColonne, tracerALongueur };
 export { KINDS, PASSIFS, aCommander, cheminCircuit, grapheGaines, gainePourCircuit, longueurDuPlan, plusCourts, reserveDe, tableauDu, POSES, POSE_IDS, RESERVE_DEFAUT, TRAVERSEE, TYPES_CHEMIN, altNiveau, ancrage, circuitsDe, hauteurNiveau,
   hauteurParcours, hauteurSymbole, indexElec, isElecDuct, jumelle, kindOf, longueurGaine, longueurPolyligne, niveau,

@@ -1,5 +1,13 @@
 # CHANGELOG — historique des modifications
 
+## 2026-12-11 — Supprimer les cheminements (étape 1 de 3)
+Demande de l'utilisateur : un bouton pour supprimer tous les cheminements d'un coup, et un par circuit. Réponses : on supprime les gaines posées automatiquement ; une gaine n'est supprimée que si plus aucun circuit n'y passe.
+- **Marque `auto`** (`cablerui.js`, `validerRaccordement`) : les gaines et les boîtes de dérivation créées par « Raccorder » (après « Valider ») portent `auto: true`. Champ facultatif, sans migration : absent = tracée à la main ou avant cette version.
+- **Moteur** (`cheminement.js`, sans écran) : `cheminementsASupprimer(plan, { cid, manuelles })` calcule sans modifier le plan ; `appliquerSuppression(plan, r)`. Une gaine qui porte encore un autre circuit est gardée (seul le circuit en est retiré) ; une boîte automatique sans plus aucune gaine est retirée ; câbles RJ45, bus KNX et VMC jamais touchés.
+- **Écran** : onglet Cheminements, section « Supprimer les cheminements » (« Supprimer tous les cheminements ») et bouton « Supprimer » sur chaque ligne de circuit ; panneau d'un circuit : « Supprimer le cheminement ». Fenêtre de confirmation, case « Supprimer aussi les gaines tracées à la main ou avant cette version » (décochée), une étape d'« Annuler ».
+- Plan d'exemple : gaines et boîtes posées par le moteur marquées `auto`.
+- Tests : `tests/suppression.test.mjs` (3) ; `boites`, `cheminement`, `exemple`, `routage` : 24/24.
+
 ## 2026-12-09 (soir) — Mode Tester au doigt, étiquettes sur les bornes, « Brancher sur le secteur »
 Question de l'utilisateur (capture d'un schéma avec alimentation G1, automaintien S2 / KM1) : « L et N ne sont pas raccordés », puis « l'automaintien ne marche pas ».
 - **Mode Tester au doigt** (`schemaui.js`) : avec le réglage Apple Pencil (activé au premier contact du stylet), le doigt ne faisait que déplacer la feuille, même en mode Tester : il n'appuyait pas sur les boutons (S2…). En mode Tester, le doigt actionne maintenant boutons et interrupteurs ; sur le fond, il déplace toujours la feuille. Le moteur faisait bien l'automaintien (vérifié).

@@ -279,8 +279,9 @@ function validerRaccordement() {
   ui.propRacc = null;
   /* boîtes de dérivation proposées : symboles ordinaires (déplaçables, supprimables), puis les gaines qui les désignent */
   const ids = new Map(), def = ELEC_BY.get('derivation');
-  for (const b of prop.boites || []) { const e = makeElecFromDef(def, b.lv); delete e.circuit; Object.assign(e, { x: b.x, y: b.y, rot: 0, h: null }); P.elec.push(e); IDX.elec.set(e.id, e); ids.set(b.id, e.id); }
-  for (const g of prop.gaines) creerGaineElec(Object.assign({}, g, { a: ids.get(g.a) || g.a, b: ids.get(g.b) || g.b }));
+  for (const b of prop.boites || []) { const e = makeElecFromDef(def, b.lv); delete e.circuit; Object.assign(e, { x: b.x, y: b.y, rot: 0, h: null, auto: true }); P.elec.push(e); IDX.elec.set(e.id, e); ids.set(b.id, e.id); }
+  /* auto : posées par « Raccorder » (suppression groupée, demande du 11 décembre 2026) */
+  for (const g of prop.gaines) creerGaineElec(Object.assign({}, g, { a: ids.get(g.a) || g.a, b: ids.get(g.b) || g.b })).auto = true;
   if (!famOn('gaines')) S.filt.off = S.filt.off.filter((x) => x !== 'gaines');
   S.layers.elec = true; saveSettings();
   setTool('select');

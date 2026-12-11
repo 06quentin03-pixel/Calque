@@ -22,7 +22,7 @@ En haut de l'écran : quatre onglets (Plan, 3D, Tableau, Schémas). Le **mode ch
 |---|---|
 | **Plan** | Murs, cloisons (composition couche par couche), portes et fenêtres, pièces, mobilier et électroménager intégré, escaliers, toits et terrasses ; symboles électriques, circuits, gaines et cheminements, VMC, câbles RJ45, bus KNX ; calques et vues, cotes, textes, outil Mesurer, sélection multiple ; fond de plan (image, PDF, DXF) et import IFC |
 | **3D** | Maquette WebGL construite à partir du même plan : gaines et chemins de câbles, câbles des circuits, toits, coupes, murs transparents |
-| **Tableau** | Tableau électrique généré, schéma unifilaire, coffret, fiche de calcul de chaque circuit, bilan de puissance et équilibrage des phases, contrôle NF C 15-100, cheminements et longueurs, quantitatif et chiffrage |
+| **Tableau** | Tableau électrique généré, schéma unifilaire, coffret, fiche de calcul de chaque circuit, bilan de puissance et équilibrage des phases, contrôle NF C 15-100, cheminements et longueurs (raccordement automatique, suppression de tous les cheminements ou d'un circuit), quantitatif et chiffrage |
 | **Chantier** (mode à allumer dans le Menu) | Cases « posé », réserves, annotations au Pencil, photos localisées |
 | **Schémas** | Folios A3 : environ 1 300 symboles (Calque et collection QElectroTech), repères, renvois croisés, borniers, nomenclature, fiches des composants, contrôles des raccordements, mode « Tester » qui simule le schéma |
 | **Calculs** (Menu › Comprendre les calculs) | Chaque calcul fait par Calque expliqué : à quoi il sert, la formule, le sens des lettres, un essai en direct |

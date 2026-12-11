@@ -132,9 +132,10 @@ test('écran : « Tirer les câbles » depuis Équipement minimal (boîtes propo
   assert.ok(prop.g > 0 && prop.b > 0); assert.ok(prop.plafond); assert.equal(prop.d, avant.d, 'rien n’est créé avant « Valider »');
   assert.match(await page.textContent('#hint'), /boîtes? de dérivation au plafond/);
   await page.click('#propValider'); await wait(page, 400);
-  const apres = await page.evaluate(async () => { const N = await import('./js/noyau.js'), H = await import('./js/historique.js'); return { d: N.P.ducts.length, b: N.P.elec.filter((e) => e.type === 'derivation').length, u: H.H.u.length, toast: document.getElementById('toast').textContent }; });
+  const apres = await page.evaluate(async () => { const N = await import('./js/noyau.js'), H = await import('./js/historique.js'); return { d: N.P.ducts.length, b: N.P.elec.filter((e) => e.type === 'derivation').length, u: H.H.u.length, toast: document.getElementById('toast').textContent, auto: N.P.ducts.slice(-1)[0].auto === true && N.P.elec.filter((e) => e.type === 'derivation').slice(-1)[0].auto === true }; });
   assert.equal(apres.d, avant.d + prop.g); assert.equal(apres.b, avant.b + prop.b);
   assert.match(apres.toast, /boîtes? de dérivation/);
+  assert.ok(apres.auto, 'gaines et boîtes validées marquées « auto » (suppression groupée)');
   await page.click('#btnUndo'); await wait(page, 300);
   const annule = await page.evaluate(async () => { const N = await import('./js/noyau.js'); return { d: N.P.ducts.length, b: N.P.elec.filter((e) => e.type === 'derivation').length }; });
   assert.equal(annule.b, avant.b, 'Annuler retire les boîtes'); assert.equal(annule.d, avant.d, 'et les gaines');

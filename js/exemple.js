@@ -561,7 +561,7 @@ function demandesExemple() {
   const choisis = [];
   for (const c of etage) {
     const r = raccorderCircuit(P, c.id, { kind: 'icta', pose: 'plafond' });
-    for (const g of r.gaines) { const d = Object.assign({}, g, { id: uid('k'), mat: 'icta', dia: 20 }); delete d.len; P.ducts.push(d); choisis.push([c, d]); }
+    for (const g of r.gaines) { const d = Object.assign({}, g, { id: uid('k'), mat: 'icta', dia: 20, auto: true }); delete d.len; P.ducts.push(d); choisis.push([c, d]); }
   }
   /* choix des conducteurs : fils dans la première gaine, câble de 5 conducteurs (avec réserve) dans la deuxième */
   if (choisis[0]) choisis[0][1].conds = { [choisis[0][0].id]: { t: 'h07vu' } };
@@ -572,7 +572,8 @@ function demandesExemple() {
    maison est raccordé par le moteur (boites.js) — une boîte au plafond de chaque pièce, gaines ICTA au plafond,
    descentes dans les cloisons. Les autres circuits du rez-de-chaussée restent à raccorder, pour essayer « Tirer les
    câbles » et « Raccorder les circuits incomplets » ; le sèche-serviettes et la hotte (meubles) attendent leur
-   raccordement dans « Équipement minimal ». */
+   raccordement dans « Équipement minimal ».
+   Gaines et boîtes posées par le moteur : marquées `auto` (« Supprimer les cheminements », 11 décembre 2026). */
 function boitesExemple() {
   touch();
   const de = (t, x, y) => P.elec.find((e) => e.lv === 'L0' && e.type === t && Math.abs(e.x - x) < 0.6 && Math.abs(e.y - y) < 0.6);
@@ -581,8 +582,8 @@ function boitesExemple() {
   for (const cid of cids) {
     const r = raccorderEnBoites(P, cid, { pieces, kind: 'icta' });
     const ids = new Map();
-    for (const b of r.boites) ids.set(b.id, sym(b.lv, 'derivation', b.x, b.y, 0, { h: null }).id);
-    for (const g of r.gaines) { const d = Object.assign({}, g, { id: uid('k'), mat: 'icta', dia: 20, a: ids.get(g.a) || g.a, b: ids.get(g.b) || g.b }); delete d.len; P.ducts.push(d); }
+    for (const b of r.boites) ids.set(b.id, sym(b.lv, 'derivation', b.x, b.y, 0, { h: null, auto: true }).id);
+    for (const g of r.gaines) { const d = Object.assign({}, g, { id: uid('k'), mat: 'icta', dia: 20, auto: true, a: ids.get(g.a) || g.a, b: ids.get(g.b) || g.b }); delete d.len; P.ducts.push(d); }
     touch();
   }
   /* câbles RJ45 (demande du 16 novembre 2026) : les deux prises RJ45 de la maison reliées au coffret de communication */
@@ -678,7 +679,7 @@ function exterieurExemple() {
   const neufs = new Set(P.elec.filter((e) => ['ce_instant', 'knx_alim', 'knx_ip'].includes(e.type)).map((e) => e.cid).filter(Boolean));
   for (const c of P.circuits.filter((x) => neufs.has(x.id))) {
     const rc = raccorderCircuit(P, c.id, { kind: 'icta', pose: 'plafond' });
-    for (const g of rc.gaines) { const dd = Object.assign({}, g, { id: uid('k'), mat: 'icta', dia: 20 }); delete dd.len; P.ducts.push(dd); }
+    for (const g of rc.gaines) { const dd = Object.assign({}, g, { id: uid('k'), mat: 'icta', dia: 20, auto: true }); delete dd.len; P.ducts.push(dd); }
     touch();
   }
 }

@@ -231,12 +231,15 @@ test('plan d’exemple : câbles à tirer et raccordement en boîtes de dérivat
     const ch = C.cheminCircuit(P, cid);
     const cuisine = G.geo('L0').rooms.find((q) => q.label && q.label.name === 'Cuisine');
     return { boites: bx.length, parBoite, complet: ch.complet, points: ch.points.length, poses: [...new Set(P.ducts.filter((d) => d.cid === cid).map((d) => d.pose))],
-      cables: E.cablesATirer(P, { lv: 'L0', poly: cuisine.poly, loop: cuisine.loop }).length };
+      cables: E.cablesATirer(P, { lv: 'L0', poly: cuisine.poly, loop: cuisine.loop }).length,
+      auto: { boites: bx.every((b) => b.auto), gaines: P.ducts.filter((d) => d.cid === cid).every((d) => d.auto), tous: C.cheminementsASupprimer(P).suppr.length } };
   });
   assert.equal(r.boites, 2, 'une boîte au plafond du séjour et une de la chambre');
   assert.ok(r.parBoite.every((n) => n >= 3), 'chaque boîte dessert plusieurs appareils : ' + r.parBoite);
   assert.ok(r.complet && r.points >= 6); assert.deepEqual(r.poses, ['plafond']);
   assert.ok(r.cables > 0, 'la cuisine a des câbles à tirer');
+  /* suppression des cheminements (11 décembre 2026) : gaines et boîtes du moteur marquées « auto », supprimables d'un coup */
+  assert.ok(r.auto.boites && r.auto.gaines && r.auto.tous > 0, JSON.stringify(r.auto));
   /* descente dans le mur (demande du 16 novembre 2026) : la gaine d'une prise arrive dans la couche de passage du mur, au-dessus d'elle ;
      note de calcul du chauffage : relance d'exemple saisie, comptée dans les pièces */
   const r2 = await page.evaluate(async () => {
