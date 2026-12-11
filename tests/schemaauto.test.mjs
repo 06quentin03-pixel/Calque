@@ -39,7 +39,7 @@ test('moteur : schémas développé et de câblage du plan d’exemple ; conduct
       intact: JSON.stringify(P) === avant,
     };
   });
-  assert.ok(r.cab.n >= r.circuitsCab && r.circuitsCab >= 10, 'un folio de câblage (au moins) par circuit raccordé');
+  assert.ok(r.cab.n >= r.circuitsCab && r.circuitsCab >= 10, `un folio de câblage (au moins) par circuit raccordé : ${r.cab.n} folios, ${r.circuitsCab} circuits`);
   assert.ok(r.dev.n >= 5, 'folios du schéma développé');
   assert.ok(r.autoCab && r.autoDev, 'folios marqués « créés depuis le plan »');
   assert.equal(r.cab.graves, 0, 'aucun court-circuit ni terre sur un actif (câblage)');

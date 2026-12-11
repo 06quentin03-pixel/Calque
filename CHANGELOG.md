@@ -17,7 +17,8 @@ Demande de l'utilisateur : sur chantier, on ne tire pas les gaines toutes droite
 - **Format v22** : `d.ver` ('lisible' | 'chantier') sur les gaines électriques et les boîtes de dérivation ; absent = commun aux deux. Migration : valeurs invalides retirées, copie de sécurité « v21 ».
 - **Affichage** : calques, section « Cheminement des gaines » (Lisible / Chantier), réglage `S.vueGaines` ('lisible' par défaut) ; aussi dans l'onglet Cheminements. Une gaine tracée à la main prend la version affichée (quand le plan a deux versions).
 - **Calculs sur « Chantier »** (`versionCalcul`) : longueurs, câbles à commander, mètres d'ICTA, remplissage, matériel, complétude, câblage ; `planEnVersion(plan, ver)` donne une copie légère (mémorisée) d'une version.
-- Plan d'exemple : les deux versions ; tests : `tests/deuxchemins.test.mjs` (5) ; suite complète lancée (format des plans) : tests à v22 mis à jour.
+- « Raccorder » en direct (`raccorderAuto`, `routeui.js`) complète aussi les deux versions quand le plan en a deux.
+- Plan d'exemple : les deux versions ; tests : `tests/deuxchemins.test.mjs` (5) ; suite complète lancée (format des plans) : 290/293, les 3 écarts corrigés puis relancés (`regeneration`, `routage`, `schemaauto`).
 
 ## 2026-12-11 — Supprimer les cheminements (étape 1 de 3)
 Demande de l'utilisateur : un bouton pour supprimer tous les cheminements d'un coup, et un par circuit. Réponses : on supprime les gaines posées automatiquement ; une gaine n'est supprimée que si plus aucun circuit n'y passe.

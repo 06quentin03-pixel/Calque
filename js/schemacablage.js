@@ -345,7 +345,7 @@ function schemaCablage(sch, plan0, libelles = {}) {
   for (const c of (plan.circuits || []).filter((x) => !libelles.seulement || libelles.seulement.has(x.id))) {
     const r = schemaCablageCircuit(sch, plan, c, nums.get(c.id) || '', piece, R);
     if (!r) continue;
-    folios.push(...r.folios); notes.push(...r.notes); nc++;
+    folios.push(...r.folios); notes.push(...r.notes); if (r.folios.length) nc++;
   }
   if (!folios.length) notes.push('Aucun circuit raccordé par les gaines : utilisez « Raccorder » (onglet Cheminements) avant le schéma de câblage.');
   return { folios, notes, circuits: nc };
