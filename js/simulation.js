@@ -17,9 +17,9 @@ import { appareils, equipotentielles } from './schema.js';
 
 /* ---------------- familles de symboles ---------------- */
 const POUSSOIRS = new Set(['bp_no', 'bp_nf']); // reviennent au repos quand on les lâche
-const MANUELS = new Set(['inter', 'fdc', 'au', 'vv', 'detecteur']); // gardent leur position
+const MANUELS = new Set(['inter', 'fdc', 'au', 'vv', 'permut', 'detecteur']); // gardent leur position
 const PROTECTIONS = new Set(['disj1', 'disj2', 'disj3', 'disj4', 'disjmot', 'id2', 'id4', 'sect3', 'sectfus3', 'fusible']);
-const CHARGES = new Set(['bobine_km', 'bobine_ka', 'bobine_kt', 'bobine_tl', 'minuterie', 'lampe', 'voyant', 'sonnerie', 'chauffage', 'moteur1', 'moteur3', 'prise', 'alim', 'transfo']);
+const CHARGES = new Set(['bobine_km', 'bobine_ka', 'bobine_kt', 'bobine_tl', 'minuterie', 'lampe', 'voyant', 'sonnerie', 'chauffage', 'moteur1', 'moteur3', 'prise', 'prise_t', 'alim', 'transfo']);
 const IMPULSION = new Set(['bobine_tl', 'minuterie']); // contacts mémorisés
 const NON_SIMULES = new Set(['api_e4', 'api_s4', 'variateur', 'parafoudre']);
 /* comportement d'un symbole : symboles de Calque d'après leur type, symboles QElectroTech d'après d.sim (schemaqet.js) */
@@ -27,7 +27,7 @@ function comp(d) {
   const t = d.t;
   if (t === 'bp_no') return { k: 'poussoir' }; if (t === 'bp_nf') return { k: 'poussoir', nf: true };
   if (t === 'inter' || t === 'fdc') return { k: 'manuel' }; if (t === 'au') return { k: 'manuel', nf: true };
-  if (t === 'vv') return { k: 'vv' }; if (t === 'detecteur') return { k: 'detecteur' };
+  if (t === 'vv') return { k: 'vv' }; if (t === 'permut') return { k: 'permut' }; if (t === 'detecteur') return { k: 'detecteur' };
   if (PROTECTIONS.has(t)) return { k: 'protection' }; if (t === 'relth3') return { k: 'thermique' }; if (t === 'compteur') return { k: 'passant' };
   if (t === 'moteur3') return { k: 'moteur3', bornes: [0, 1, 2] };
   if (CHARGES.has(t)) return { k: 'charge' };
@@ -40,7 +40,7 @@ const qetNonSimule = (d) => !!d.qet && ((d.role === 'contact' && !polesVerticaux
 /* libellés des états, pour le panneau */
 const LIB_CHARGE = { bobine_km: ['enclenché', 'au repos'], bobine_ka: ['enclenché', 'au repos'], bobine_kt: ['enclenché', 'au repos'], bobine_tl: ['bobine alimentée', 'bobine au repos'],
   minuterie: ['bobine alimentée', 'bobine au repos'], lampe: ['allumée', 'éteinte'], voyant: ['allumé', 'éteint'], sonnerie: ['sonne', 'silencieuse'], chauffage: ['chauffe', 'arrêté'],
-  moteur1: ['tourne', 'arrêté'], moteur3: ['tourne', 'arrêté'], prise: ['sous tension', 'hors tension'], alim: ['alimentée', 'hors tension'], transfo: ['alimenté', 'hors tension'] };
+  moteur1: ['tourne', 'arrêté'], moteur3: ['tourne', 'arrêté'], prise: ['sous tension', 'hors tension'], prise_t: ['sous tension', 'hors tension'], alim: ['alimentée', 'hors tension'], transfo: ['alimenté', 'hors tension'] };
 
 /* ---------------- potentiels ---------------- */
 /* jeton de source d'après le nom d'une étiquette de potentiel (null : nom inconnu, pas une source) */
@@ -92,7 +92,7 @@ function actionner(sch, etat, sym, appui) {
   const d = SYM_BY.get(sym.t); if (!d) return null;
   const e = { man: Object.assign({}, etat.man), mem: Object.assign({}, etat.mem), prec: etat.prec.slice() }, k = comp(d);
   if (k && k.k === 'poussoir') { if (appui) e.man[sym.id] = true; else delete e.man[sym.id]; return e; }
-  if (k && ['manuel', 'vv', 'detecteur', 'protection'].includes(k.k)) { if (e.man[sym.id]) delete e.man[sym.id]; else e.man[sym.id] = true; return e; }
+  if (k && ['manuel', 'vv', 'permut', 'detecteur', 'protection'].includes(k.k)) { if (e.man[sym.id]) delete e.man[sym.id]; else e.man[sym.id] = true; return e; }
   /* relais thermique (ou son contact 95-96) : déclenché / réarmé, pour tout l'appareil */
   if (((k && k.k === 'thermique') || sym.t === 'contact_th') && sym.rep) { const c = 'F:' + sym.rep; if (e.man[c]) delete e.man[c]; else e.man[c] = true; return e; }
   return null;
@@ -100,7 +100,7 @@ function actionner(sch, etat, sym, appui) {
 /* le symbole réagit-il au toucher en mode test ? */
 function actionnable(sym) {
   const d = SYM_BY.get(sym.t), k = d && comp(d); if (!k) return sym.t === 'contact_th' && !!sym.rep;
-  return ['poussoir', 'manuel', 'vv', 'detecteur', 'protection'].includes(k.k) || (k.k === 'thermique' && !!sym.rep);
+  return ['poussoir', 'manuel', 'vv', 'permut', 'detecteur', 'protection'].includes(k.k) || (k.k === 'thermique' && !!sym.rep);
 }
 /* fin de temporisation : minuteries éteintes (état renvoyé) */
 function finTempo(sch, etat) {
@@ -117,6 +117,7 @@ function liaisons(s, d, ctx) {
   if (k && k.k === 'protection') { if (!man[s.id]) poles(); return paires; }
   if (k && (k.k === 'poussoir' || k.k === 'manuel')) { if (!!man[s.id] !== !!k.nf) poles(); return paires; } // NO : fermé actionné ; NF : fermé au repos
   if (k && k.k === 'vv') { paires.push([0, man[s.id] ? 2 : 1]); return paires; }
+  if (k && k.k === 'permut') { if (man[s.id]) paires.push([0, 3], [1, 2]); else paires.push([0, 2], [1, 3]); return paires; }
   if (k && k.k === 'detecteur') { if (man[s.id]) paires.push([0, 2]); return paires; } // sortie S reliée au + quand il détecte
   if (k && (k.k === 'thermique' || k.k === 'passant')) { poles(); return paires; }
   if (d.role === 'contact') {
@@ -215,7 +216,7 @@ function simuler(sch, etat) {
     else if (!k) continue;
     else if (k.k === 'protection') contacts.set(x.s.id, x.d.qet && etat.man[x.s.id] ? { ferme: false, declenche: true } : { ferme: !etat.man[x.s.id] });
     else if (k.k === 'poussoir' || k.k === 'manuel') contacts.set(x.s.id, { ferme: !!etat.man[x.s.id] !== !!k.nf });
-    else if (k.k === 'vv') contacts.set(x.s.id, { pos: etat.man[x.s.id] ? 2 : 1 });
+    else if (k.k === 'vv' || k.k === 'permut') contacts.set(x.s.id, { pos: etat.man[x.s.id] ? 2 : 1 });
     else if (k.k === 'detecteur') contacts.set(x.s.id, { ferme: !!etat.man[x.s.id] });
     else if (k.k === 'thermique') contacts.set(x.s.id, { declenche: !!(x.s.rep && etat.man['F:' + x.s.rep]) });
   }

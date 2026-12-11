@@ -68,7 +68,9 @@ test('onglet Cheminements : « Raccorder les circuits incomplets » propose les 
   /* proposition affichée sur le plan, plan inchangé ; « Refuser » ne change rien */
   await page.waitForSelector('#propValider', { timeout: 20000 });
   assert.equal(await page.evaluate(async () => (await import('./js/noyau.js')).P.ducts.length), 0, 'rien n’est créé sans validation');
-  assert.match(await page.$eval('#propValider', (e) => e.textContent), /Valider \(7\)/);
+  /* deux cheminements créés ensemble (11 décembre 2026) : 7 gaines « lisible » et celles du cheminement « chantier » */
+  const nTot = +(await page.$eval('#propValider', (e) => e.textContent)).match(/Valider \((\d+)\)/)[1];
+  assert.ok(nTot > 7, 'Valider (' + nTot + ')');
   await page.click('#propRefuser'); await wait(page, 200);
   assert.equal(await page.evaluate(async () => (await import('./js/noyau.js')).P.ducts.length), 0);
   assert.equal(await page.evaluate(async () => (await import('./js/historique.js')).H.u.length), 0, 'aucune étape d’annulation');
@@ -82,8 +84,8 @@ test('onglet Cheminements : « Raccorder les circuits incomplets » propose les 
     const N = await import('./js/noyau.js'), CH = await import('./js/cheminement.js'), H = await import('./js/historique.js');
     return { n: N.P.ducts.length, complets: N.P.circuits.map((c) => CH.cheminCircuit(N.P, c.id).complet), ids: N.P.ducts.every((d) => /^k/.test(d.id) && d.dia > 0 && d.sys === 'elec'), undo: H.H.u.length, toast: document.getElementById('toast').textContent };
   });
-  assert.equal(r.n, 7); assert.deepEqual(r.complets, [true, true]); assert.ok(r.ids); assert.equal(r.undo, 1);
-  assert.match(r.toast, /7 gaines créées/);
+  assert.equal(r.n, nTot); assert.deepEqual(r.complets, [true, true]); assert.ok(r.ids); assert.equal(r.undo, 1);
+  assert.match(r.toast, /7 gaines « lisible »/);
   await page.click('text=Tableau électrique'); await page.click('#evBar >> text=Cheminements');
   assert.equal(await page.locator('#autoTous').count(), 0, 'plus rien à raccorder');
   await page.click('#btnUndo'); await wait(page, 200);

@@ -16,7 +16,7 @@ import { referencesView } from './reglesui.js';
 import * as SIM from './simulation.js';
 import { commit } from './interaction.js';
 import { body, btn, btns, closeModal, h, inspHead, kv, openModal, sec, textField, toast } from './interface.js';
-import { circNumbers } from './electricite.js';
+import { circNumbers, roomAt } from './electricite.js';
 import { agcpLabel } from './elecdonnees.js';
 import { EV, on } from './evenements.js';
 import { PdfCtx, buildPdf } from './pdf.js';
@@ -483,7 +483,7 @@ function majBarre() {
   const chips = fs.map((f, i) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(i === SU.fi), title: f.titre, onclick: () => { if (i === SU.fi) { SU.inspOuvert = !SU.inspOuvert; SU.sel.clear(); majInsp(); dessiner(); } else allerFolio(i); } }, `${i + 1} · ${f.titre}`));
   chips.push(h('button', { type: 'button', class: 'chip', id: 'schNouveau', title: 'Nouveau folio', onclick: () => ajouterFolio() }, '+ Folio'));
   bar.replaceChildren(h('div', { class: 'sch-folios' }, chips),
-    h('div', { class: 'sch-acts' }, h('button', { type: 'button', class: 'btn sm' + (SU.test ? ' pri' : ''), id: 'schTester', 'aria-pressed': String(!!SU.test), title: 'Tester le fonctionnement du schéma', onclick: () => basculerTest() }, SU.test ? 'Tester : actif' : 'Tester'), btn('Modèles', ouvrirModeles, 'sm'), P.seulSchemas ? null : btn('Depuis le tableau', importerTableau, 'sm'), btn('Listes', () => ouvrirListes('nom'), 'sm'), btn('Exporter', ouvrirExport, 'sm pri')));
+    h('div', { class: 'sch-acts' }, h('button', { type: 'button', class: 'btn sm' + (SU.test ? ' pri' : ''), id: 'schTester', 'aria-pressed': String(!!SU.test), title: 'Tester le fonctionnement du schéma', onclick: () => basculerTest() }, SU.test ? 'Tester : actif' : 'Tester'), btn('Modèles', ouvrirModeles, 'sm'), P.seulSchemas ? null : btn('Depuis le tableau', importerTableau, 'sm'), P.seulSchemas ? null : (() => { const b = btn('Schéma du plan', ouvrirSchemaAuto, 'sm'); b.id = 'schAuto'; return b; })(), btn('Listes', () => ouvrirListes('nom'), 'sm'), btn('Exporter', ouvrirExport, 'sm pri')));
 }
 function majHint() {
   const el = $('#schHint'); if (!el) return;
@@ -587,7 +587,7 @@ function majInsp() {
 function videInsp() {
   return [inspHead('Schémas électriques', 'Indépendants du plan du bâtiment'), body(
     h('p', { class: 'note' }, 'Dessinez ici des schémas développés (commande et puissance), de distribution, de borniers ou de principe, sur des folios A3 avec cartouche. Repères, numéros de fils, renvois croisés, nomenclature et borniers sont calculés automatiquement.'),
-    sec('Commencer', btns(btn('Folio vide', () => ajouterFolio(), 'pri'), btn('Modèles', ouvrirModeles), P.seulSchemas ? null : btn('Depuis le tableau du plan', importerTableau))))];
+    sec('Commencer', btns(btn('Folio vide', () => ajouterFolio(), 'pri'), btn('Modèles', ouvrirModeles), P.seulSchemas ? null : btn('Depuis le tableau du plan', importerTableau), P.seulSchemas ? null : btn('Schéma automatique du plan', ouvrirSchemaAuto))))];
 }
 function folioInsp(f) {
   const fs = sch().folios, i = SU.fi;
@@ -742,6 +742,31 @@ function importerTableau() {
   const fs = SC.depuisTableau(sch(), P, { reperes: circNumbers(), arrivee: Number.isFinite(inst.kva) ? `Arrivée : disjoncteur de branchement ${agcpLabel(inst.kva, inst.reseau)} (${inst.kva} kVA, valeurs estimées)` : '' });
   commit(); allerFolio(sch().folios.indexOf(fs[0]));
   toast(`${fs.length} folio${fs.length > 1 ? 's' : ''} de distribution créé${fs.length > 1 ? 's' : ''} depuis le tableau (copie modifiable, sans lien ensuite).`);
+}
+
+/* ---------------- schéma automatique depuis le plan (demande du 11 décembre 2026, schemaauto.js) ---------------- */
+function ouvrirSchemaAuto() {
+  const S0 = sch(), nDev = S0.folios.filter((f) => f.auto === 'developpe').length, nCab = S0.folios.filter((f) => f.auto === 'cablage').length;
+  const faire = async (genre) => {
+    if (!(P.circuits || []).length) { toast('Le tableau du plan est vide : générez-le dans l’onglet Tableau électrique.'); return; }
+    const A = await import('./schemaauto.js');
+    const lib = { reperes: circNumbers(), piece: (e) => { const r = roomAt(e); return r && r.label ? r.label.name : ''; } };
+    const res = genre === 'cablage' ? (await import('./schemacablage.js')).schemaCablage(sch(), P, lib) : A.schemaDeveloppe(sch(), P, lib);
+    if (!res.folios.length) { toast('Aucun circuit à dessiner : posez des appareils et reliez-les aux circuits.'); return; }
+    const retires = A.remplacerAuto(sch(), res.folios, genre);
+    closeModal(); commit(); allerFolio(sch().folios.indexOf(res.folios[0]));
+    toast(`${res.folios.length} folio${res.folios.length > 1 ? 's' : ''} « ${genre === 'cablage' ? 'schéma de câblage' : 'schéma développé'} » ${retires ? 'mis à jour' : 'créé' + (res.folios.length > 1 ? 's' : '')} (${res.circuits} circuit${res.circuits > 1 ? 's' : ''}).${res.notes.length ? ` ${res.notes.length} remarque${res.notes.length > 1 ? 's' : ''} : voir « Schéma du plan ».` : ''} « Annuler » revient en arrière.`);
+    SU.notesAuto = res.notes;
+  };
+  const ligne = (genre, titre, texte, n) => h('div', { class: 'proj-li' }, h('div', null, h('b', null, titre), h('small', null, texte)),
+    (() => { const b = btn(n ? 'Mettre à jour depuis le plan' : 'Créer', () => faire(genre), 'pri sm'); b.id = genre === 'cablage' ? 'autoCablage' : 'autoDeveloppe'; return b; })());
+  openModal('Schéma automatique du plan',
+    h('p', { class: 'note' }, 'Calque dessine le schéma électrique de chaque circuit du tableau à partir du plan : appareils posés, liaisons entre commandes et éclairages, différentiels, calibres et sections. Les folios créés restent modifiables et marchent avec « Tester ». « Mettre à jour » remplace seulement les folios créés ainsi (attention : ce que vous y avez modifié à la main est remplacé ; « Annuler » revient en arrière) ; vos autres folios ne sont jamais touchés.'),
+    h('div', { class: 'list' },
+      ligne('developpe', 'Schéma développé', 'Chaque circuit en colonnes : disjoncteur, commandes (interrupteur, va-et-vient, permutateur, boutons-poussoirs et télérupteur…), récepteurs, phase, neutre et terre.', nDev),
+      ligne('cablage', 'Schéma de câblage', 'Par circuit : tableau, boîtes de dérivation et appareils, avec les conducteurs de chaque gaine (cheminement chantier) et les raccordements dans les boîtes.', nCab)),
+    SU.notesAuto && SU.notesAuto.length ? h('div', null, h('h3', null, 'Remarques de la dernière création'), h('ul', null, SU.notesAuto.map((t) => h('li', { class: 'note' }, t)))) : null,
+    h('p', { class: 'note' }, 'Proposition de Calque à vérifier : un appareil dont le raccordement dépend du produit est dessiné simplement, avec la mention « raccordement selon la notice ». Ce n’est pas une validation réglementaire.'));
 }
 
 /* ---------------- listes : nomenclature, borniers, fils, contrôles ---------------- */

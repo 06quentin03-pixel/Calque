@@ -15,7 +15,11 @@ import { SYM_BY, boiteDe, bornesDe, dessinerSymbole } from './schemasymboles.js'
 const FEUILLE = { W: 420, H: 297, M: 10, BANDE: 6, CART: 30, NCOL: 10, GRILLE: 5 };
 const ZONE = { x0: FEUILLE.M, y0: FEUILLE.M + FEUILLE.BANDE, x1: FEUILLE.W - FEUILLE.M, y1: FEUILLE.H - FEUILLE.M - FEUILLE.CART };
 const LCOL = (ZONE.x1 - ZONE.x0) / FEUILLE.NCOL;
-const TYPES_FOLIO = { developpe: 'Schéma développé', distribution: 'Distribution', bornier: 'Bornier et armoire', principe: 'Schéma de principe', libre: 'Schéma' };
+const TYPES_FOLIO = { developpe: 'Schéma développé', distribution: 'Distribution', bornier: 'Bornier et armoire', principe: 'Schéma de principe', cablage: 'Schéma de câblage', libre: 'Schéma' };
+/* folios créés par le schéma automatique (format v22, schemaauto.js) : remplacés par « Mettre à jour depuis le plan » */
+const GENRES_AUTO = ['developpe', 'cablage'];
+/* fonction d'un fil (format v22, schéma de câblage) : couleur du conducteur (cablage.js, FONCTIONS) */
+const FONCTIONS_FIL = ['L', 'L1', 'L2', 'L3', 'N', 'PE', 'R', 'NAV', 'CMD', 'FP', 'M', 'D'];
 const colonne = (x) => Math.max(1, Math.min(FEUILLE.NCOL, Math.floor((x - ZONE.x0) / LCOL) + 1));
 const position = (fi, x) => `${fi + 1}.${colonne(x)}`;
 const id = (p) => p + Math.random().toString(36).slice(2, 9);
@@ -423,6 +427,8 @@ function depuisTableau(sch, plan, libelles) {
    c : contexte canvas en millimètres. o : { cartouche: { projet, client, date, indice }, couleurs, sel: Set d'ids, exporter } */
 /* couleurs du mode test (simulation.js) */
 const SIM_COUL = { phase: '#D12F2F', neutre: '#2F6FD1', 'dc+': '#E0701A', 'dc-': '#5B3FC4', terre: '#3FA34D', court: '#C400C4', actif: '#1E8F4E' };
+/* couleur d'un fil selon sa fonction (schéma de câblage, v22) : mêmes couleurs que le moteur de câblage (cablage.js) */
+const COUL_FN = { L: '#8B4513', L1: '#8B4513', L2: '#1D1D1D', L3: '#7A7A7A', N: '#4F9BE0', PE: '#3FA34D', R: '#E07B1F', NAV: '#8E44AD', CMD: '#C0392B', FP: '#222222', M: '#555555', D: '#555555' };
 const COUL = { ink: '#1D2125', ink2: '#5C656C', ink3: '#8A939A', fil: '#1D2125', sel: '#D24F1A', cadre: '#1D2125', fond: '#FFFFFF', jonction: '#1D2125', pot: '#2356C4' };
 function dessinerFolio(c, sch, fi, o) {
   o = o || {};
@@ -456,7 +462,7 @@ function dessinerFolio(c, sch, fi, o) {
   const sim = o.sim || null;
   for (const w of f.fils) {
     if (w.pts.length < 2) continue;
-    c.strokeStyle = o.sel && o.sel.has(w.id) ? K.sel : K.fil; c.lineWidth = o.sel && o.sel.has(w.id) ? 0.7 : 0.35;
+    c.strokeStyle = o.sel && o.sel.has(w.id) ? K.sel : (w.fn && COUL_FN[w.fn]) || K.fil; c.lineWidth = o.sel && o.sel.has(w.id) ? 0.7 : w.fn ? 0.5 : 0.35;
     /* mode test : couleur du potentiel (phase rouge, neutre bleu, continu, court-circuit), fils hors tension estompés */
     if (sim) { const st = sim.parFil.get(w.id); c.strokeStyle = st ? SIM_COUL[st] : K.ink3; c.lineWidth = st ? 0.75 : 0.3; }
     c.beginPath(); c.moveTo(w.pts[0].x, w.pts[0].y); for (const p of w.pts.slice(1)) c.lineTo(p.x, p.y); c.stroke();
@@ -548,6 +554,7 @@ function nettoyerSchemas(s) {
   for (const f of s.folios.slice(0, 200)) {
     if (!f || typeof f !== 'object' || typeof f.id !== 'string') continue;
     const g = { id: f.id, titre: txt(f.titre, 80) || 'Folio', type: TYPES_FOLIO[f.type] ? f.type : 'libre', syms: [], fils: [], textes: [] };
+    if (GENRES_AUTO.includes(f.auto)) g.auto = f.auto;
     for (const x of Array.isArray(f.syms) ? f.syms : []) {
       if (!x || typeof x.id !== 'string' || !SYM_BY.has(x.t) || !num(x.x) || !num(x.y)) continue;
       const y = { id: x.id, t: x.t, x: x.x, y: x.y, rot: [0, 90, 180, 270].includes(x.rot) ? x.rot : 0 };
@@ -562,6 +569,7 @@ function nettoyerSchemas(s) {
       const pts = w.pts.filter((p) => p && num(p.x) && num(p.y)).map((p) => ({ x: p.x, y: p.y }));
       if (pts.length < 2) continue;
       const v = { id: w.id, pts }; if (txt(w.num, 20)) v.num = txt(w.num, 20);
+      if (FONCTIONS_FIL.includes(w.fn)) v.fn = w.fn;
       g.fils.push(v);
     }
     for (const t of Array.isArray(f.textes) ? f.textes : []) {
@@ -581,4 +589,4 @@ export { FAMILLES };
 export { SIM_COUL };
 export { COUL, FEUILLE, LCOL, MODELES, TYPES_FOLIO, ZONE, appareils, appliquerModele, borniers, colonne, controlesSchema, depuisTableau, dessinerFolio, enL,
   equipotentielles, insererSurFil, listeFils, nettoyerSchemas, nomenclature, nomsBornes, nouveauFolio, position, prochainNumBorne, prochainRepere,
-  renvois, repereNouveau, schemasDe, simplifier, surSegment };
+  renvois, repereNouveau, schemasDe, simplifier, surSegment, constructeur, FONCTIONS_FIL };

@@ -18,6 +18,7 @@ import { logementPassage, textePassage } from './compositions.js';
 import { conflitsSection } from './routeui.js';
 import { remplissageGaines } from './materiel.js';
 import { calqueDeElec, calqueDeGaine, calqueVisible, couleurCalque, opaciteCalque } from './calques.js';
+import { VERSIONS_CHEMIN, aDeuxVersions } from './cheminement.js';
 import { DERIVATIONS, colonneTableau, estLienKNX, estLienRJ45, membresColonne, poseAHauteur, tailleColonne, tracerALongueur } from './cheminement.js';
 import { POSES, TRAVERSEE, TYPES_CHEMIN, ancrage, circuitsDe, hauteurParcours, jumelle, kindOf, longueurGaine, nomChemin,
   tailleChemin, typeChemin } from './cheminement.js';
@@ -39,8 +40,11 @@ function circsFiltre() {
   return l.length ? new Set(l) : null;
 }
 function filterActive() { return S.filt.off.length > 0 || !!circsFiltre(); }
+/* cheminement affiché (format v22) : 'lisible' (par défaut) ou 'chantier' ; une gaine ou une boîte de l'autre version est cachée */
+const vueGaines = () => (S.vueGaines === 'chantier' ? 'chantier' : 'lisible');
 function elecVisible(e) {
   if (!S.layers.elec) return false;
+  if (e.ver && e.ver !== vueGaines()) return false;
   const def = ELEC_BY.get(e.type);
   if (def && !famOn(def.cat)) return false;
   if (!calqueVisible(calqueDeElec(e))) return false;
@@ -50,6 +54,7 @@ function elecVisible(e) {
 }
 function ductVisible(d) {
   if (!S.layers.elec) return false;
+  if (d.ver && d.ver !== vueGaines()) return false;
   if (!calqueVisible(calqueDeGaine(d))) return false;
   const fc = circsFiltre();
   if (d.sys === 'vmc') {
@@ -479,6 +484,9 @@ function finishDuct() {
 function creerGaineElec(g) {
   const d = { id: uid('k'), lv: g.lv, sys: 'elec', pts: g.pts.map((p) => ({ x: p.x, y: p.y })), a: g.a || null, b: g.b || null };
   if (g.cid) d.cid = g.cid;
+  /* version du cheminement (v22) : celle proposée par « Raccorder » ; une gaine tracée à la main appartient à la version
+     affichée si le plan a déjà deux versions (sinon elle est commune aux deux) */
+  if (VERSIONS_CHEMIN.includes(g.ver)) d.ver = g.ver; else if (aDeuxVersions(P)) d.ver = vueGaines();
   if (S.ductKind && TYPES_CHEMIN[S.ductKind]) d.kind = S.ductKind;
   if (S.ductPose && POSES[S.ductPose]) { d.pose = S.ductPose; if (poseAHauteur(d.pose) && isNum(S.ductZ)) d.z = S.ductZ; else if (poseAHauteur(d.pose)) delete d.pose; }
   /* type et pose proposés par le moteur (raccordement en boîtes de dérivation : au plafond) l'emportent */
@@ -935,6 +943,7 @@ function setDIMHIT(v) { DIMHIT = v; }
 
 export { creerGaineElec };
 export { circsFiltre };
+export { vueGaines };
 export { DIMHIT, DUCT_DIAS, FAMS, KITCHEN_Q, PRESETS, VENT_DUCT_ONLY, VENT_GROUPS, VMC_MODE_NOTE, afterFilter,
   applyPreset, autoDuctDia, boucheDebit, boucheDia, closeDimEdit, dimHitAt, drawDuctDraft, drawDuctLabels, drawDucts,
   ductAnchor, ductAt, ductCanAttach, ductColor, ductEndName, ductFlow, ductHandleDrag, ductHandles, ductHintMsg,

@@ -49,6 +49,7 @@ function liaisonsPossibles(d) {
   const poles = () => { for (let i = 0; i + 1 < d.bornes.length; i += 2) p.push([i, i + 1]); };
   if (k && ['protection', 'poussoir', 'manuel', 'thermique', 'passant'].includes(k.k)) poles();
   else if (k && k.k === 'vv') p.push([0, 1], [0, 2]);
+  else if (k && k.k === 'permut') p.push([0, 2], [1, 3], [0, 3], [1, 2]);
   else if (k && k.k === 'detecteur') p.push([0, 2]);
   else if (d.role === 'contact' && d.bornes.length >= 2 && d.bornes.length % 2 === 0) poles();
   return p;

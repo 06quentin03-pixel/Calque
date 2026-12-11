@@ -19,7 +19,7 @@ import { body, btn, btns, chipRow, h, inspHead, kv, renderInspector, sec, segCtl
 import { ficheButton } from './fiche.js';
 import { entreesDuPlan, ficheCircuit, fmt } from './calcul.js';
 import { CONDUCTEURS, COURBES, FONCTIONS, NB_CABLE, NIVEAUX, cablagePlan, choixGaine, controlesCablage, libelleCompo, resumeCircuit } from './cablage.js';
-import { aCommander, cheminCircuit, nomChemin, reserveDe } from './cheminement.js';
+import { aCommander, cheminCircuit, cheminementsASupprimer, nomChemin, reserveDe } from './cheminement.js';
 import { demarrerCablage, proposerRaccordement } from './cablerui.js';
 import { majPastille } from './calquesui.js';
 
@@ -250,6 +250,7 @@ function inspCircuit(c) {
       sec('Câblage', btns(
         ch.tableau && !ch.complet && ch.points.length ? btn(`Proposer le raccordement (${ch.nonAtteints.length})`, () => proposerRaccordement([c.id]), 'sm pri') : null,
         btn('Câbler', () => demarrerCablage(null), 'sm', 'duct'),
+        (() => { const r = cheminementsASupprimer(P, { cid: c.id }); return r.auto + r.manuelles ? btn('Supprimer le cheminement', () => import('./metres.js').then((m) => m.supprimerCheminement(c.id)), 'sm danger') : null; })(),
         btn('Voir dans le tableau', () => { import('./tableau.js').then((t) => { ui.evSel = { t: 'circuit', id: c.id }; t.setView('elec'); }); }, 'sm'))),
     ),
   ];

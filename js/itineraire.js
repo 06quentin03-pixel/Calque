@@ -3,6 +3,7 @@
    Les conflits sont des points d'attention de Calque, pas des règles de la norme : ils ne disent jamais « conforme ». */
 import { isNum } from './noyau.js';
 import { descenteMur } from './compositions.js';
+import { dansVersion, versionCalcul } from './cheminement.js';
 import { DERIVATIONS, poseAHauteur, TRAVERSEE, ancrage, cheminCircuit, circuitsDe, grapheGaines, hauteurParcours, isElecDuct, plusCourts, pointsGaine, tableauDu } from './cheminement.js';
 
 /* ---------------- géométrie du niveau ---------------- */
@@ -19,7 +20,7 @@ function obstacles(plan, lv) {
   for (const o of plan.openings || []) { const W = byId.get(o.wall); if (W && isNum(o.t) && isNum(o.w)) W.ops.push(o); }
   const zones = (plan.zones || []).filter((z) => z.lv === lv && Array.isArray(z.pts) && z.pts.length >= 3);
   const vmc = (plan.ducts || []).filter((d) => d.lv === lv && d.sys === 'vmc' && Array.isArray(d.pts)).map((d) => ({ d, pts: pointsGaine(plan, d) }));
-  const gaines = (plan.ducts || []).filter((d) => d.lv === lv && isElecDuct(d) && Array.isArray(d.pts) && d.pts.length >= 2).map((d) => ({ d, pts: pointsGaine(plan, d) }));
+  const gaines = (plan.ducts || []).filter((d) => d.lv === lv && isElecDuct(d) && dansVersion(d, versionCalcul(plan)) && Array.isArray(d.pts) && d.pts.length >= 2).map((d) => ({ d, pts: pointsGaine(plan, d) }));
   return { walls, zones, vmc, gaines };
 }
 function inPoly(p, poly) {
@@ -91,7 +92,7 @@ function conflitsGaine(plan, d, O) {
 function conflitsPlan(plan) {
   const cache = new Map(), out = [];
   for (const d of plan.ducts || []) {
-    if (!isElecDuct(d)) continue;
+    if (!isElecDuct(d) || !dansVersion(d, versionCalcul(plan))) continue;
     if (!cache.has(d.lv)) cache.set(d.lv, obstacles(plan, d.lv));
     for (const c of conflitsGaine(plan, d, cache.get(d.lv))) out.push({ ...c, duct: d.id, lv: d.lv });
   }

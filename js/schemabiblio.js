@@ -27,8 +27,8 @@ const FAM_BY = new Map(FAMILLES.map((f) => [f.id, f]));
 const CALQUE = {
   protection: ['disj1', 'disj2', 'disj3', 'disj4', 'disjmot', 'id2', 'id4', 'sect3', 'sectfus3', 'fusible', 'relth3', 'parafoudre'],
   relais: ['bobine_km', 'bobine_ka', 'bobine_kt', 'bobine_tl', 'minuterie', 'contact_no', 'contact_nf', 'contact_tno', 'contact_tnf', 'contact_th', 'km3', 'km2'],
-  commande: ['bp_no', 'bp_nf', 'au', 'inter', 'vv', 'fdc'],
-  capteurs: ['detecteur'], signalisation: ['voyant', 'sonnerie'], recepteurs: ['moteur3', 'moteur1', 'lampe', 'chauffage', 'prise'],
+  commande: ['bp_no', 'bp_nf', 'au', 'inter', 'vv', 'permut', 'fdc'],
+  capteurs: ['detecteur'], signalisation: ['voyant', 'sonnerie'], recepteurs: ['moteur3', 'moteur1', 'lampe', 'chauffage', 'prise', 'prise_t'],
   sources: ['transfo', 'alim'], convertisseurs: ['variateur'], mesure: ['compteur'], automate: ['api_e4', 'api_s4'], liaisons: ['borne', 'pot', 'renvoi', 'terre'],
 };
 const FAM_CALQUE = new Map(); for (const [f, ts] of Object.entries(CALQUE)) for (const t of ts) FAM_CALQUE.set(t, f);

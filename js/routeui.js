@@ -7,7 +7,7 @@ import { commit, cv, requestRender } from './interaction.js';
 import { btn, btns, deleteSel, h, inspHead, body, kv, renderInspector, sec, setTool, textField, toast, updateHint } from './interface.js';
 import { creerGaineElec, famOn, finishDuct } from './reseaux.js';
 import { goToRef } from './tableau.js';
-import { RJ45_PRISES, RJ45_SOURCES, ancrage, cheminCircuit, grapheGaines, longueurGaine, plusCourts, tableauDu, TRAVERSEE } from './cheminement.js';
+import { RJ45_PRISES, RJ45_SOURCES, aDeuxVersions, ancrage, planEnVersion, cheminCircuit, grapheGaines, longueurGaine, plusCourts, tableauDu, TRAVERSEE } from './cheminement.js';
 import { cablesRJ45, liensRJ45, prisesSansCable, sourceRJ45 } from './vdi.js';
 import { chercherItineraire, conflitsGaine, itineraireEntre, raccorderCircuit } from './itineraire.js';
 import { ELEC_BY } from './symboles.js';
@@ -161,10 +161,17 @@ async function raccorderAuto(cids, suivi) {
   const pose = (S.ductPose === 'hauteur' || S.ductPose === 'cloison') && !Number.isFinite(S.ductZ) ? null : S.ductPose || null;
   for (let i = 0; i < cids.length; i++) {
     if (suivi) { suivi(i, cids.length); await new Promise((r) => setTimeout(r, 0)); }
-    const r = raccorderCircuit(P, cids[i], { pose });
-    if (r.gaines.length) bilan.circuits++;
-    for (const g of r.gaines) { creerGaineElec(g); bilan.gaines++; bilan.len += g.len; }
-    for (const e of r.echecs) bilan.echecs.push(Object.assign({ cid: cids[i] }, e));
+    /* plan à deux cheminements (v22) : chaque version est complétée (gaines marquées de leur version) ; longueur et
+       points sans itinéraire comptés sur « Chantier », la version des calculs */
+    const vers = aDeuxVersions(P) ? ['lisible', 'chantier'] : [null];
+    let fait = false;
+    for (const ver of vers) {
+      const r = raccorderCircuit(ver ? planEnVersion(P, ver) : P, cids[i], { pose });
+      if (r.gaines.length) fait = true;
+      for (const g of r.gaines) { creerGaineElec(ver ? Object.assign({}, g, { ver }) : g); bilan.gaines++; if (ver !== 'lisible') bilan.len += g.len; }
+      if (ver !== 'lisible') for (const e of r.echecs) bilan.echecs.push(Object.assign({ cid: cids[i] }, e));
+    }
+    if (fait) bilan.circuits++;
   }
   if (bilan.gaines) { if (!famOn('gaines')) S.filt.off = S.filt.off.filter((x) => x !== 'gaines'); S.layers.elec = true; commit(); requestRender(); }
   return bilan;

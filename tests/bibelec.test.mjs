@@ -66,7 +66,7 @@ test('écran : fiche depuis la bibliothèque et depuis le symbole posé (simple,
     schemas: { folios: [{ id: 'f1', titre: 'Commande', type: 'developpe', syms: [{ id: 's1', t: 'disj2', x: 60, y: 60, rep: 'Q1' }], fils: [], textes: [] }] } });
   await boot(page);
   const v = await page.evaluate(async () => { const N = await import('./js/noyau.js'); return { v: N.P.v, n: N.P.schemas.folios[0].syms.length }; });
-  assert.deepEqual(v, { v: 21, n: 1 });
+  assert.deepEqual(v, { v: 22, n: 1 });
   /* MIGRATIONS[20] : seules les caractéristiques sont nettoyées ; un symbole de type inconnu n'est jamais retiré */
   const m = await page.evaluate(async () => { const St = await import('./js/stockage.js');
     const p = { schemas: { folios: [{ id: 'f', syms: [{ id: 'a', t: 'type_inconnu', x: 0, y: 0, car: { in: { v: 'x' }, '?': { v: 1 } } }, { id: 'b', t: 'disj2', x: 0, y: 0, car: { vide: { v: '' } } }] }] } };

@@ -7,6 +7,7 @@
 import { isNum } from './noyau.js';
 import { REGLES, tableDisponible } from './normes.js';
 import { longueurRJ45 } from './vdi.js';
+import { dansVersion, versionCalcul } from './cheminement.js';
 import { aCommander, cheminCircuit, circuitsDe, isElecDuct, longueurGaine, nomChemin, reserveDe, sectionNominale, tailleChemin, TRAVERSEE, typeChemin } from './cheminement.js';
 import { conflitsPlan } from './itineraire.js';
 import { ELEC_BY } from './symboles.js';
@@ -17,7 +18,7 @@ const lire = (x) => (x && typeof x === 'object' && isNum(x.v) && x.v > 0 ? x : n
 
 /* circuits passant dans chaque gaine : ceux qu'elle déclare + ceux dont le cheminement l'emprunte */
 function circuitsParGaine(plan) {
-  const ducts = (plan.ducts || []).filter(isElecDuct);
+  const ducts = (plan.ducts || []).filter((d) => isElecDuct(d) && dansVersion(d, versionCalcul(plan))); // v22 : version chantier
   const per = new Map(ducts.map((d) => [d.id, new Set(circuitsDe(d))]));
   const chs = new Map();
   for (const c of plan.circuits || []) {

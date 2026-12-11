@@ -10,12 +10,14 @@ import { EXT, IDX, P, S, bboxOf, saveSettings, ui, vdist, vmid } from './noyau.j
 import { FONT_LABEL, RC, TS, VIEW, bbInView, occEcran, setScreen, setWorld, textHalo, w2s } from './rendu2d.js';
 import { ELEC_BY } from './symboles.js';
 import { accepts, circById, circNumbers, circuitColor } from './electricite.js';
+import { vueGaines } from './reseaux.js';
+import { raccorderChantier } from './raccchantier.js';
 import { afterFilter, circsFiltre, creerGaineElec, ductAt, ductPts, ductVisible, elecVisible, famOn } from './reseaux.js';
 import { TAP, commit, hitTest, hitTol, makeElecFromDef, refreshUI, requestRender } from './interaction.js';
-import { btn, h, renderInspector, setTool, toast, updateHint } from './interface.js';
+import { btn, h, renderInspector, segCtl, setTool, toast, updateHint } from './interface.js';
 import { calqueVisible, setCalqueVisible } from './calques.js';
 import { cablagePlan, libelleCompo } from './cablage.js';
-import { ancrage, isElecDuct, pointsGaine, TRAVERSEE } from './cheminement.js';
+import { ancrage, isElecDuct, planEnVersion, pointsGaine, TRAVERSEE } from './cheminement.js';
 import { itineraireEntre, raccorderCircuit } from './itineraire.js';
 import { raccorderEnBoites } from './boites.js';
 import { geo } from './geometrie.js';
@@ -44,7 +46,7 @@ function traits(c, a, b, n, px, col) {
 function dessinerCablage(c, lv, opts) {
   if (!S.layers.elec || !calqueVisible('circuits')) return;
   if (!P.circuits.length) return;
-  const R = cablagePlan(P), px = RC.px, nums = circNumbers(), fc = circsFiltre();
+  const R = cablagePlan(planEnVersion(P, vueGaines())), px = RC.px, nums = circNumbers(), fc = circsFiltre(); // v22 : conducteurs du cheminement affiché
   const libelles = [];
   for (const a of R.parArete.values()) {
     if (a.lv !== lv || a.kind !== 'h' || !a.a || !a.b || !a.duct) continue;
@@ -92,7 +94,7 @@ EXT.cablage.push(dessinerCablage);
 /* circuit mis en évidence (ui.hl) : arbre le long des gaines, points non raccordés (écran seulement) */
 function dessinerSurbrillance(c, lv, opts) {
   if (opts.export || !ui.hl || !P.circuits.length) return;
-  const cab = cablagePlan(P).circuits.get(ui.hl); if (!cab) return;
+  const cab = cablagePlan(planEnVersion(P, vueGaines())).circuits.get(ui.hl); if (!cab) return;
   const col = circuitColor(ui.hl) || ORANGE, px = RC.px;
   c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.globalAlpha = 0.38; c.lineWidth = 12 * px;
   c.beginPath();
@@ -245,23 +247,33 @@ EXT.cabler = demarrerCablage;
    pose de gaine choisis en dernier (itineraire.js). */
 const piecesDe = (lv) => geo(lv).rooms.map((r) => ({ nom: r.label ? r.label.name : '', poly: r.poly, loop: r.loop }));
 async function proposerRaccordement(cids, suivi) {
-  const tmp = Object.assign({}, P, { ducts: P.ducts.slice(), elec: P.elec.slice() });
+  /* deux versions (format v22, demande du 11 décembre 2026) : « lisible » (réglage S.raccMode, comme avant) et « chantier »
+     (au plus court, raccchantier.js) ; chacune sur son plan de travail, qui ne voit que les gaines de sa version */
+  const travail = (ver) => Object.assign({}, planEnVersion(P, ver), { vueGaines: ver, ducts: P.ducts.slice(), elec: P.elec.slice() });
+  const tmpL = travail('lisible'), tmpC = travail('chantier');
   const boites = S.raccMode !== 'proche';
-  const prop = { gaines: [], boites: [], reprises: 0, echecs: [], len: 0, circuits: 0, mode: boites ? 'boites' : 'proche' };
+  const prop = { gaines: [], boites: [], reprises: 0, echecs: [], len: 0, lenC: 0, circuits: 0, mode: boites ? 'boites' : 'proche', echecsC: [] };
   const pose = (S.ductPose === 'hauteur' || S.ductPose === 'cloison') && !Number.isFinite(S.ductZ) ? null : S.ductPose || null;
-  for (let i = 0; i < cids.length; i++) {
-    if (suivi) { suivi(i, cids.length); await new Promise((r) => setTimeout(r, 0)); }
-    const r = boites ? raccorderEnBoites(tmp, cids[i], { pieces: piecesDe, kind: S.ductKind || undefined }) : raccorderCircuit(tmp, cids[i], { pose });
-    if (r.gaines.length) prop.circuits++;
+  let nb = 0;
+  const garder = (tmp, ver, cid, r) => {
     /* boîtes proposées : identifiants provisoires uniques pour tous les circuits (« ~pb0 »…), gardées dans le plan de travail */
     const ren = new Map();
-    for (const b of r.boites || []) { const x = Object.assign({}, b, { id: '~pb' + prop.boites.length, cid: cids[i] }); ren.set(b.id, x.id); prop.boites.push(x); tmp.elec.push(Object.assign({}, x, { cid: null })); }
-    prop.reprises += (r.reprises || []).length;
+    for (const b of r.boites || []) { const x = Object.assign({}, b, { id: '~pb' + nb++, cid, ver }); ren.set(b.id, x.id); prop.boites.push(x); tmp.elec.push(Object.assign({}, x, { cid: null })); }
     for (const g0 of r.gaines) {
-      const g = Object.assign({}, g0, { a: ren.get(g0.a) || g0.a, b: ren.get(g0.b) || g0.b });
-      tmp.ducts.push(Object.assign({}, g, { id: '~prop' + prop.gaines.length })); prop.gaines.push(g); prop.len += g.len;
+      const g = Object.assign({}, g0, { a: ren.get(g0.a) || g0.a, b: ren.get(g0.b) || g0.b, ver });
+      tmp.ducts.push(Object.assign({}, g, { id: '~prop' + prop.gaines.length })); prop.gaines.push(g);
+      if (ver === 'lisible') prop.len += g.len; else prop.lenC += g.len;
     }
+  };
+  for (let i = 0; i < cids.length; i++) {
+    if (suivi) { suivi(i, cids.length); await new Promise((r) => setTimeout(r, 0)); }
+    const r = boites ? raccorderEnBoites(tmpL, cids[i], { pieces: piecesDe, kind: S.ductKind || undefined }) : raccorderCircuit(tmpL, cids[i], { pose });
+    const rc = raccorderChantier(tmpC, cids[i], { pieces: piecesDe, kind: S.ductKind || undefined });
+    if (r.gaines.length || rc.gaines.length) prop.circuits++;
+    prop.reprises += (r.reprises || []).length;
+    garder(tmpL, 'lisible', cids[i], r); garder(tmpC, 'chantier', cids[i], rc);
     for (const e of r.echecs) prop.echecs.push(Object.assign({ cid: cids[i] }, e));
+    for (const e of rc.echecs) prop.echecsC.push(Object.assign({ cid: cids[i] }, e));
   }
   if (!prop.gaines.length) { toast(prop.echecs.length ? `Aucune gaine proposée ; ${prop.echecs.length} point${prop.echecs.length > 1 ? 's' : ''} sans itinéraire.` : 'Tout est déjà raccordé au tableau.'); return prop; }
   ui.propRacc = prop;
@@ -277,17 +289,19 @@ async function proposerRaccordement(cids, suivi) {
 function validerRaccordement() {
   const prop = ui.propRacc; if (!prop) return;
   ui.propRacc = null;
-  /* boîtes de dérivation proposées : symboles ordinaires (déplaçables, supprimables), puis les gaines qui les désignent */
+  /* boîtes de dérivation proposées : symboles ordinaires (déplaçables, supprimables), puis les gaines qui les désignent ;
+     chacune garde sa version (ver) ; auto : posées par « Raccorder » (suppression groupée, demande du 11 décembre 2026) */
   const ids = new Map(), def = ELEC_BY.get('derivation');
-  for (const b of prop.boites || []) { const e = makeElecFromDef(def, b.lv); delete e.circuit; Object.assign(e, { x: b.x, y: b.y, rot: 0, h: null }); P.elec.push(e); IDX.elec.set(e.id, e); ids.set(b.id, e.id); }
-  for (const g of prop.gaines) creerGaineElec(Object.assign({}, g, { a: ids.get(g.a) || g.a, b: ids.get(g.b) || g.b }));
+  for (const b of prop.boites || []) { const e = makeElecFromDef(def, b.lv); delete e.circuit; Object.assign(e, { x: b.x, y: b.y, rot: 0, h: null, auto: true }); if (b.ver) e.ver = b.ver; P.elec.push(e); IDX.elec.set(e.id, e); ids.set(b.id, e.id); }
+  for (const g of prop.gaines) creerGaineElec(Object.assign({}, g, { a: ids.get(g.a) || g.a, b: ids.get(g.b) || g.b })).auto = true;
   if (!famOn('gaines')) S.filt.off = S.filt.off.filter((x) => x !== 'gaines');
   S.layers.elec = true; saveSettings();
   setTool('select');
   commit(); afterFilter();
   const e = prop.echecs.length;
-  const nb = (prop.boites || []).length;
-  toast(`${prop.gaines.length} gaine${prop.gaines.length > 1 ? 's' : ''} créée${prop.gaines.length > 1 ? 's' : ''} (${Math.round(prop.len / 100)} m à l’horizontale)${nb ? `, ${nb} boîte${nb > 1 ? 's' : ''} de dérivation` : ''}${e ? ` ; ${e} point${e > 1 ? 's' : ''} sans itinéraire` : ''}. « Annuler » retire tout.`);
+  const nbL = (prop.boites || []).filter((b) => b.ver === 'lisible').length;
+  const nL = prop.gaines.filter((g) => g.ver === 'lisible').length, nC = prop.gaines.length - nL;
+  toast(`${nL} gaine${nL > 1 ? 's' : ''} « lisible » (${Math.round(prop.len / 100)} m à l’horizontale${nbL ? `, ${nbL} boîte${nbL > 1 ? 's' : ''} de dérivation` : ''}) et ${nC} « chantier » (${Math.round(prop.lenC / 100)} m)${e ? ` ; ${e} point${e > 1 ? 's' : ''} sans itinéraire` : ''}. Calques : choisir le cheminement affiché. « Annuler » retire tout.`);
 }
 function refuserRaccordement() { ui.propRacc = null; setTool('select'); toast('Propositions refusées : le plan n’a pas changé.'); }
 EXT.tools.propose = {
@@ -296,29 +310,31 @@ EXT.tools.propose = {
     return { move(wp2, sp2) { V.ox = ox0 + sp2.x - sp.x; V.oy = oy0 + sp2.y - sp.y; requestRender(); }, up() { }, cancel() { } };
   },
 };
-EXT.hintKey.push(() => (ui.tool === 'propose' && ui.propRacc ? 'prop' + ui.propRacc.gaines.length + ui.lv : ''));
+EXT.hintKey.push(() => (ui.tool === 'propose' && ui.propRacc ? 'prop' + ui.propRacc.gaines.length + ui.lv + vueGaines() : ''));
 EXT.hint.propose = () => {
   const p = ui.propRacc; if (!p) return [h('b', null, 'Raccordement'), btn('Fermer', () => setTool('select'), 'sm')];
-  const ici = p.gaines.filter((g) => g.lv === ui.lv).length, ail = p.gaines.length - ici, e = p.echecs.length;
+  const ver = vueGaines(), G = p.gaines.filter((g) => !g.ver || g.ver === ver), BX = (p.boites || []).filter((b) => !b.ver || b.ver === ver);
+  const ici = G.filter((g) => g.lv === ui.lv).length, ail = G.length - ici, e = (ver === 'chantier' ? p.echecsC || [] : p.echecs).length;
   const b1 = btn(`Valider (${p.gaines.length})`, validerRaccordement, 'pri sm'); b1.id = 'propValider';
   const b2 = btn('Refuser', refuserRaccordement, 'sm'); b2.id = 'propRefuser';
-  const nb = (p.boites || []).length, rep = p.reprises || 0;
-  const bx = p.mode === 'boites' ? ` · ${nb} boîte${nb > 1 ? 's' : ''} de dérivation au plafond${rep ? ` (+ ${rep} déjà posée${rep > 1 ? 's' : ''})` : ''}, gaines au plafond et descentes dans les cloisons` : '';
-  return [h('b', null, 'Gaines proposées'), h('span', { class: 'msg' }, `${p.gaines.length} gaine${p.gaines.length > 1 ? 's' : ''}, ${Math.round(p.len / 100)} m à l’horizontale${ail ? ` (dont ${ail} sur d’autres niveaux)` : ''}${bx}${e ? ` ; ${e} point${e > 1 ? 's' : ''} sans itinéraire` : ''}. Rien n’est modifié avant votre validation.`), b1, b2];
+  const nb = BX.length, rep = p.reprises || 0;
+  const bx = ver === 'chantier' ? ` · au plus court par les plafonds et les cloisons, prises repiquées${nb ? `, ${nb} boîte${nb > 1 ? 's' : ''} de dérivation` : ''}` : p.mode === 'boites' ? ` · ${nb} boîte${nb > 1 ? 's' : ''} de dérivation au plafond${rep ? ` (+ ${rep} déjà posée${rep > 1 ? 's' : ''})` : ''}, gaines au plafond et descentes dans les cloisons` : '';
+  const bv = segCtl([{ v: 'lisible', n: 'Lisible' }, { v: 'chantier', n: 'Chantier' }], ver, (v) => { S.vueGaines = v; saveSettings(); afterFilter(); refreshUI(); }); bv.id = 'propVue';
+  return [h('b', null, 'Gaines proposées'), bv, h('span', { class: 'msg' }, `Cheminement ${ver === 'chantier' ? '« chantier »' : '« lisible »'} : ${G.length} gaine${G.length > 1 ? 's' : ''}, ${Math.round((ver === 'chantier' ? p.lenC : p.len) / 100)} m à l’horizontale${ail ? ` (dont ${ail} sur d’autres niveaux)` : ''}${bx}${e ? ` ; ${e} point${e > 1 ? 's' : ''} sans itinéraire` : ''}. Les deux cheminements sont créés ensemble ; rien n’est modifié avant votre validation.`), b1, b2];
 };
 EXT.overlay.push((c, px) => {
   if (ui.tool !== 'propose' || !ui.propRacc) return;
   c.lineJoin = 'round'; c.lineCap = 'round';
   for (const g of ui.propRacc.gaines) {
-    if (g.lv !== ui.lv) continue;
+    if (g.lv !== ui.lv || (g.ver && g.ver !== vueGaines())) continue;
     c.beginPath(); c.moveTo(g.pts[0].x, g.pts[0].y); for (const p of g.pts.slice(1)) c.lineTo(p.x, p.y);
     c.strokeStyle = 'rgba(210,79,26,0.22)'; c.lineWidth = 8 * px; c.stroke();
     c.setLineDash([7 * px, 4 * px]); c.strokeStyle = (S.layers.circ !== false && g.cid && circuitColor(g.cid)) || ORANGE; c.lineWidth = 2.2 * px; c.stroke(); c.setLineDash([]);
   }
-  for (const x of ui.propRacc.echecs) { const e = IDX.elec.get(x.id); if (!e || e.lv !== ui.lv) continue; const p = ancrage(e); c.beginPath(); c.arc(p.x, p.y, 18 * px, 0, Math.PI * 2); c.strokeStyle = ROUGE; c.lineWidth = 2 * px; c.stroke(); }
+  for (const x of (vueGaines() === 'chantier' ? ui.propRacc.echecsC || [] : ui.propRacc.echecs)) { const e = IDX.elec.get(x.id); if (!e || e.lv !== ui.lv) continue; const p = ancrage(e); c.beginPath(); c.arc(p.x, p.y, 18 * px, 0, Math.PI * 2); c.strokeStyle = ROUGE; c.lineWidth = 2 * px; c.stroke(); }
   /* boîtes de dérivation proposées : carré orange (même dessin que le symbole, en plus visible) */
   for (const b of ui.propRacc.boites || []) {
-    if (b.lv !== ui.lv) continue;
+    if (b.lv !== ui.lv || (b.ver && b.ver !== vueGaines())) continue;
     const r = 9 * px;
     c.fillStyle = 'rgba(210,79,26,0.18)'; c.fillRect(b.x - r, b.y - r, 2 * r, 2 * r);
     c.strokeStyle = ORANGE; c.lineWidth = 2 * px; c.setLineDash([]); c.strokeRect(b.x - r, b.y - r, 2 * r, 2 * r);
